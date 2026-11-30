@@ -11,6 +11,7 @@ Software educacional web para estudar as **análises léxica e sintática** com 
 > - Casos de teste documentados (CT-01 a CT-45): [`docs/casos-de-teste.md`](docs/casos-de-teste.md)
 > - Plano de avaliação e formulário da avaliação por pares: [`docs/plano-de-avaliacao.md`](docs/plano-de-avaliacao.md)
 > - **Avalie o sistema (questionário anônimo):** https://forms.gle/Rew1G5XDrc7Gd8Dw8
+> - Protocolo de avaliação (Tarefa 5): [`docs/protocolo-de-avaliacao.md`](docs/protocolo-de-avaliacao.md) · resultados e análise: [`docs/avaliacao/relatorio.md`](docs/avaliacao/relatorio.md)
 > - Definição do problema e revisão de literatura: [`docs/revisao-literatura.md`](docs/revisao-literatura.md)
 
 ![Tela principal do Visualizador de Compiladores](docs/interface/tela-principal.png)
@@ -130,12 +131,17 @@ compiladores/
 │   ├── testar.sh              # idem (Linux/macOS)
 │   ├── testar-ia.ps1          # valida o assistente com o Llama 3.2 de verdade (Windows)
 │   ├── testar-ia.sh           # idem (Linux/macOS)
-│   └── casos_de_teste.py      # gera docs/casos-de-teste.md a partir do JSON dos casos
+│   ├── casos_de_teste.py      # gera docs/casos-de-teste.md a partir do JSON dos casos
+│   ├── relatorio_casos.py     # executa CT-01 a CT-45 e gera a taxa de aprovação por categoria
+│   ├── cobertura.py           # cobertura de linhas do backend, sem dependências
+│   └── analisar_avaliacao.py  # estatísticas e gráficos das respostas do questionário
 ├── docs/
 │   ├── gramatica.md           # gramática EBNF, precedência, construções e exemplos
 │   ├── materiais-e-metodos.md # seção 3 do artigo: proposta, arquitetura, fluxo, critérios, avaliação
 │   ├── casos-de-teste.md      # CT-01 a CT-45 (gerado de backend/tests/casos_de_teste.json)
 │   ├── plano-de-avaliacao.md  # roteiro de tarefas e formulário (Likert 1–5)
+│   ├── protocolo-de-avaliacao.md # método de avaliação e justificativa na literatura (Tarefa 5)
+│   ├── avaliacao/             # resultados agregados, relatório, gráficos e script do formulário
 │   ├── figuras/               # fluxograma e diagrama de componentes (Mermaid, SVG, PNG)
 │   ├── escopo-lexico.md       # categorias de token, decisões e erros léxicos
 │   ├── tutorial.md            # roteiro de primeiro uso
@@ -722,6 +728,8 @@ cd backend && python -m unittest tests.test_parser -v       # parser (72 testes)
 cd backend && python -m unittest discover -s tests -t . -v  # backend completo (212 testes, 1 ignorado)
 cd backend && python -m unittest tests.test_casos_de_teste -v  # casos CT-01 a CT-45
 python scripts/casos_de_teste.py --checar                   # docs/casos-de-teste.md atualizado?
+python scripts/relatorio_casos.py                           # aprovação por categoria (docs/avaliacao/casos-resultado.md)
+python scripts/cobertura.py                                 # cobertura de linhas do backend
 cd frontend && node --test "tests/unit/*.test.js"           # frontend (74 testes)
 BASE_URL=http://localhost:8090 python -m unittest tests.e2e.test_interface -v   # interface (77 testes)
 powershell -ExecutionPolicy Bypass -File scripts\testar.ps1  # tudo no Docker (Windows)

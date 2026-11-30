@@ -1,6 +1,6 @@
 # Plano de avaliação e formulário (Tarefa 4)
 
-> Detalha a seção 3.6 de [`materiais-e-metodos.md`](materiais-e-metodos.md#36-método-de-avaliação). Situação: formulário criado e em aplicação desde a apresentação parcial de 25/11/2026. Voltar ao [README](../README.md).
+> Detalha a seção 3.6 de [`materiais-e-metodos.md`](materiais-e-metodos.md#36-método-de-avaliação). Situação: aplicado de 25 a 27/11/2026 (10 respostas). O método final, a justificativa e os resultados estão no [protocolo de avaliação](protocolo-de-avaliacao.md) e no [relatório](avaliacao/relatorio.md). Voltar ao [README](../README.md).
 
 ## 1. Visão geral
 

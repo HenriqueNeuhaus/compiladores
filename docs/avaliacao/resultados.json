@@ -1,0 +1,488 @@
+{
+  "completo": {
+    "respostas": 10,
+    "perfil": {
+      "A1. Curso": {
+        "Ciência da Computação": 9,
+        "Inteligência Artificial": 1
+      },
+      "A2. Situação em Compiladores": {
+        "Estou cursando": 9,
+        "Sou professor(a)": 1
+      },
+      "A3. Dispositivo usado nesta avaliação": {
+        "Computador": 8,
+        "Os dois": 1,
+        "Celular": 1
+      },
+      "A4. Familiaridade com Python": {
+        "Intermediária": 6,
+        "Básica": 3,
+        "Avançada": 1
+      }
+    },
+    "itens": {
+      "B1. Foi fácil escrever ou escolher um programa e obter a análise.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 5,
+          "5": 5
+        },
+        "media": 4.5,
+        "dp": 0.53,
+        "mediana": 4.5,
+        "moda": [
+          4,
+          5
+        ],
+        "concordancia_pct": 100.0,
+        "discordancia_pct": 0.0
+      },
+      "B2. A interface é intuitiva: encontrei as funções sem precisar de ajuda.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 4,
+          "5": 5
+        },
+        "media": 4.4,
+        "dp": 0.7,
+        "mediana": 4.5,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 90.0,
+        "discordancia_pct": 0.0
+      },
+      "B3. Os textos, rótulos e cores da interface são claros.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 5,
+          "5": 4
+        },
+        "media": 4.3,
+        "dp": 0.67,
+        "mediana": 4.0,
+        "moda": [
+          4
+        ],
+        "concordancia_pct": 90.0,
+        "discordancia_pct": 0.0
+      },
+      "B4. Consegui realizar as tarefas T1 a T4.": {
+        "n": 8,
+        "nao_se_aplica": 1,
+        "em_branco": 1,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 2,
+          "5": 5
+        },
+        "media": 4.5,
+        "dp": 0.76,
+        "mediana": 5.0,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 87.5,
+        "discordancia_pct": 0.0
+      },
+      "B5. (Se usou celular) A ferramenta funcionou bem no celular.": {
+        "n": 7,
+        "nao_se_aplica": 3,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 2,
+          "4": 1,
+          "5": 4
+        },
+        "media": 4.29,
+        "dp": 0.95,
+        "mediana": 5,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 71.4,
+        "discordancia_pct": 0.0
+      },
+      "B6. (Se tentou) Consegui usar as principais funções só com o teclado.": {
+        "n": 8,
+        "nao_se_aplica": 2,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 4,
+          "5": 3
+        },
+        "media": 4.25,
+        "dp": 0.71,
+        "mediana": 4.0,
+        "moda": [
+          4
+        ],
+        "concordancia_pct": 87.5,
+        "discordancia_pct": 0.0
+      },
+      "C1. A tabela de tokens e o código colorido ajudaram a entender a análise léxica.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 4,
+          "5": 5
+        },
+        "media": 4.4,
+        "dp": 0.7,
+        "mediana": 4.5,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 90.0,
+        "discordancia_pct": 0.0
+      },
+      "C2. Ver os tokens INDENT e DEDENT ajudou a entender como a indentação do Python vira estrutura.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 3,
+          "5": 7
+        },
+        "media": 4.7,
+        "dp": 0.48,
+        "mediana": 5.0,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 100.0,
+        "discordancia_pct": 0.0
+      },
+      "C3. A árvore sintática ajudou a entender a análise sintática.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 5,
+          "5": 5
+        },
+        "media": 4.5,
+        "dp": 0.53,
+        "mediana": 4.5,
+        "moda": [
+          4,
+          5
+        ],
+        "concordancia_pct": 100.0,
+        "discordancia_pct": 0.0
+      },
+      "C4. As mensagens de erro me ajudaram a encontrar e corrigir os erros.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 4,
+          "5": 5
+        },
+        "media": 4.4,
+        "dp": 0.7,
+        "mediana": 4.5,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 90.0,
+        "discordancia_pct": 0.0
+      },
+      "C5. Eu usaria a ferramenta para estudar para a disciplina.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 1,
+          "3": 0,
+          "4": 3,
+          "5": 6
+        },
+        "media": 4.4,
+        "dp": 0.97,
+        "mediana": 5.0,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 90.0,
+        "discordancia_pct": 10.0
+      },
+      "C6. Gostaria de ter usado a ferramenta no início da disciplina.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 1,
+          "3": 0,
+          "4": 2,
+          "5": 7
+        },
+        "media": 4.5,
+        "dp": 0.97,
+        "mediana": 5.0,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 90.0,
+        "discordancia_pct": 10.0
+      },
+      "D1. Ver a AST e a árvore de derivação do mesmo programa ajudou a entender a diferença entre elas.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 3,
+          "5": 6
+        },
+        "media": 4.5,
+        "dp": 0.71,
+        "mediana": 5.0,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 90.0,
+        "discordancia_pct": 0.0
+      },
+      "D2. O passo a passo do parser (entrar em regra, consumir token, construir nó) ajudou a entender como a árvore é construída.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 3,
+          "5": 6
+        },
+        "media": 4.5,
+        "dp": 0.71,
+        "mediana": 5.0,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 90.0,
+        "discordancia_pct": 0.0
+      },
+      "D3. Selecionar um nó e ver o trecho correspondente destacado no código ajudou a relacionar a árvore com o programa.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 5,
+          "5": 5
+        },
+        "media": 4.5,
+        "dp": 0.53,
+        "mediana": 4.5,
+        "moda": [
+          4,
+          5
+        ],
+        "concordancia_pct": 100.0,
+        "discordancia_pct": 0.0
+      },
+      "D4. As mensagens que mostram o que era esperado e citam a regra da gramática ajudaram a entender o erro.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 3,
+          "5": 7
+        },
+        "media": 4.7,
+        "dp": 0.48,
+        "mediana": 5.0,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 100.0,
+        "discordancia_pct": 0.0
+      },
+      "D5. A separação entre erros léxicos e sintáticos (e o aviso de que o parser não foi executado) ficou clara.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 1,
+          "4": 3,
+          "5": 6
+        },
+        "media": 4.5,
+        "dp": 0.71,
+        "mediana": 5.0,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 90.0,
+        "discordancia_pct": 0.0
+      },
+      "D6. (Se usou) As explicações do assistente de IA foram corretas e úteis.": {
+        "n": 9,
+        "nao_se_aplica": 1,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 2,
+          "4": 3,
+          "5": 4
+        },
+        "media": 4.22,
+        "dp": 0.83,
+        "mediana": 4,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 77.8,
+        "discordancia_pct": 0.0
+      },
+      "D7. (Se usou) Ficou claro que as explicações da IA podem conter erros e que o resultado oficial é o do compilador.": {
+        "n": 9,
+        "nao_se_aplica": 1,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 1,
+          "3": 0,
+          "4": 3,
+          "5": 5
+        },
+        "media": 4.33,
+        "dp": 1.0,
+        "mediana": 5,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 88.9,
+        "discordancia_pct": 11.1
+      },
+      "D8. Analisar um subconjunto de Python, linguagem que já conheço, facilitou o entendimento.": {
+        "n": 10,
+        "nao_se_aplica": 0,
+        "em_branco": 0,
+        "distribuicao": {
+          "1": 0,
+          "2": 0,
+          "3": 0,
+          "4": 4,
+          "5": 6
+        },
+        "media": 4.6,
+        "dp": 0.52,
+        "mediana": 5.0,
+        "moda": [
+          5
+        ],
+        "concordancia_pct": 100.0,
+        "discordancia_pct": 0.0
+      }
+    },
+    "blocos": {
+      "B": {
+        "nome": "Usabilidade (C10)",
+        "media_das_respostas": 4.38,
+        "mediana_das_respostas": 4,
+        "concordancia_pct": 88.7,
+        "itens_com_media": 6,
+        "cronbach": {
+          "itens": 4,
+          "casos_completos": 8,
+          "alfa": 0.907
+        }
+      },
+      "C": {
+        "nome": "Utilidade para aprender (C11)",
+        "media_das_respostas": 4.48,
+        "mediana_das_respostas": 5.0,
+        "concordancia_pct": 93.3,
+        "itens_com_media": 6,
+        "cronbach": {
+          "itens": 6,
+          "casos_completos": 10,
+          "alfa": 0.904
+        }
+      },
+      "D": {
+        "nome": "Diferenciais do software (C12)",
+        "media_das_respostas": 4.49,
+        "mediana_das_respostas": 5.0,
+        "concordancia_pct": 92.3,
+        "itens_com_media": 8,
+        "cronbach": {
+          "itens": 6,
+          "casos_completos": 10,
+          "alfa": 0.849
+        }
+      }
+    },
+    "e1": {
+      "respondidas": 10,
+      "acertos": 3,
+      "acerto_pct": 30.0,
+      "distribuicao": {
+        "Não sei": 3,
+        "Adição (+)": 3,
+        "Multiplicação (*)": 2,
+        "As duas no mesmo nível": 2
+      }
+    },
+    "abertas": {
+      "E2. O que mais ajudou? (opcional)": [
+        "As cores ajudou a identificar a resposta da T2, como também clicar no nó da árvore foi possível visualizar em qual parte do código estava se referindo."
+      ],
+      "E3. O que dificultou ou faltou? (opcional)": [
+        "Talvez ter uma nova representação de árvore sem ser por níveis de identação."
+      ],
+      "E4. Você encontrou algum resultado que parecia errado? Se sim, descreva o código usado. (opcional)": []
+    }
+  }
+}

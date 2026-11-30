@@ -2,6 +2,20 @@
 
 Registro das execuções de teste do projeto, em ordem cronológica. Cada etapa traz o que foi testado, os comandos usados, os resultados, as falhas encontradas e o que ainda falta.
 
+## Tarefa 5 — Testes funcionais para a avaliação (30/11/2026)
+
+**Ambiente:** Linux, Python 3.13, Node.js 22, Playwright com Chromium (servidor local `tests/e2e/servidor_local.py`).
+
+| Comando | Resultado |
+| --- | --- |
+| `cd backend && python -m unittest discover -s tests -t .` | 212 testes: 211 aprovados, 1 ignorado (semântica) |
+| `cd frontend && node --test "tests/unit/*.test.js"` | 74 aprovados |
+| `BASE_URL=http://localhost:8090 python -m unittest tests.e2e.test_interface` | 77 aprovados |
+| `python scripts/relatorio_casos.py` | 40 de 40 casos executáveis aprovados; 5 semânticos parciais |
+| `python scripts/cobertura.py` | 93,3% das linhas do backend; 97,5% sem `demo_ia.py` |
+
+Detalhes por caso em [`avaliacao/casos-resultado.md`](avaliacao/casos-resultado.md).
+
 ## Tarefa 4 — Casos de teste documentados (18/11/2026)
 
 **Ambiente:** Linux, Python 3.13. Foi criada a suíte `backend/tests/test_casos_de_teste.py`, que executa os 45 casos de [`casos-de-teste.md`](casos-de-teste.md) a partir de `backend/tests/casos_de_teste.json`.
