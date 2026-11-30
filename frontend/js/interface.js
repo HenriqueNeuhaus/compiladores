@@ -137,8 +137,15 @@ export function iniciarInterface(raiz, { enviar, exemplos, explicar, consultarSt
   }
 
   // Assistente de IA (opcional): só existe se as funções de IA forem fornecidas.
+  // O histórico de dúvidas fica no localStorage, quando o navegador permite.
+  let armazenamento = null;
+  try {
+    armazenamento = doc.defaultView?.localStorage ?? null;
+  } catch {
+    armazenamento = null;
+  }
   const assistente = explicar && raiz.querySelector("#assistente-ia")
-    ? iniciarAssistente(raiz, { explicar, consultarStatus: consultarStatusIA })
+    ? iniciarAssistente(raiz, { explicar, consultarStatus: consultarStatusIA, armazenamento })
     : null;
   if (!assistente && raiz.querySelector("#assistente-ia")) raiz.querySelector("#assistente-ia").hidden = true;
   assistente?.atualizarStatus();

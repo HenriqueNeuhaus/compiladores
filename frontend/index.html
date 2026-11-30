@@ -281,7 +281,15 @@
             <button type="button" class="botao-secundario" id="ia-cancelar" hidden>Cancelar</button>
           </div>
         </form>
-        <div class="ia-saida" id="ia-saida" aria-live="polite"></div>
+        <div class="ia-saida" id="ia-saida" aria-busy="false">
+          <p class="ia-fila" id="ia-fila" role="status" aria-live="polite" hidden></p>
+          <div class="ia-historico-topo" id="ia-historico-topo" hidden>
+            <h3>Histórico de dúvidas (<span id="ia-total">0</span>)</h3>
+            <button type="button" class="botao-texto" id="ia-limpar-historico">Limpar histórico</button>
+          </div>
+          <p class="ia-historico-nota dica">Você pode fazer até 3 perguntas seguidas sem esperar: elas entram numa fila e são respondidas uma de cada vez. O histórico fica salvo só neste navegador; a IA não lembra das perguntas anteriores.</p>
+          <ol class="ia-historico" id="ia-historico" aria-label="Histórico de dúvidas, a mais recente primeiro"></ol>
+        </div>
       </div>
     </section>
   </main>

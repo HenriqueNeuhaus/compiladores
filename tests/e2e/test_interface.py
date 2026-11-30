@@ -761,6 +761,12 @@ RESPOSTA_IA = {
              "o resultado oficial é o do scanner e do parser.",
 }
 
+PERGUNTAS_CHIPS = [
+    "Qual a diferença entre scanner e parser?",
+    "O que são símbolos terminais e não terminais?",
+    "Qual a diferença entre a AST e a árvore de derivação?",
+]
+
 
 class TestAssistenteIA(BaseInterface):
     def simular(self, resposta=None, status=200, disponivel=True):
@@ -787,10 +793,10 @@ class TestAssistenteIA(BaseInterface):
         self.pagina.get_by_role("button", name="Explicar este nó com IA").click()
         expect(self.pagina.locator(".selo-ia")).to_contain_text("Gerado por IA (llama3.2)")
         self.assertEqual(self.pedidos_ia, [{"codigo": "resultado = 10 + 5 * 2\n", "tipo": "no", "referencia": id_no}])
-        resposta = self.pagina.locator("#ia-resposta p")
+        resposta = self.pagina.locator(".ia-item").first.locator(".ia-resposta p")
         expect(resposta).to_have_text(["A multiplicação fica abaixo da adição.",
                                        "Por isso é calculada primeiro. <b>sem html</b>"])
-        self.assertEqual(self.pagina.locator("#ia-resposta b").count(), 0)
+        self.assertEqual(self.pagina.locator(".ia-resposta b").count(), 0)
         expect(self.pagina.locator(".ia-aviso")).to_contain_text("pode conter erros")
         self.pagina.locator(".ia-contexto summary").click()
         expect(self.pagina.locator(".ia-contexto pre")).to_contain_text("MULTIPLICACAO")
@@ -800,8 +806,8 @@ class TestAssistenteIA(BaseInterface):
         self.preencher("x = 1\nif x > 5\n    print(x)\n")
         self.analisar_e_esperar("sintatico_erros")
         self.pagina.get_by_role("button", name="Entender erro com IA").click()
-        expect(self.pagina.locator(".ia-alvo")).to_contain_text("Erro na linha 2")
-        expect(self.pagina.locator("#ia-resposta")).to_be_visible()
+        expect(self.pagina.locator(".ia-item").first.locator(".ia-alvo")).to_contain_text("Erro na linha 2")
+        expect(self.pagina.locator(".ia-item").first.locator(".ia-resposta")).to_be_visible()
         self.assertEqual(self.pedidos_ia[0]["tipo"], "erro")
         self.assertEqual(self.pedidos_ia[0]["referencia"], 0)
 
@@ -811,20 +817,23 @@ class TestAssistenteIA(BaseInterface):
         self.analisar_e_esperar("analise_ok")
         self.pagina.locator("#passo-inicio").click()
         self.pagina.locator("#explicar-token").click()
-        expect(self.pagina.locator(".ia-alvo")).to_contain_text("Token resultado")
+        expect(self.pagina.locator(".ia-item").first.locator(".ia-alvo")).to_contain_text("Token resultado")
         self.assertEqual(self.pedidos_ia[0], {"codigo": "resultado = 10\n", "tipo": "token", "referencia": 0})
 
     def test_professor_virtual_pergunta_sugerida_e_livre(self):
         self.simular()
         self.pagina.locator(".chip-pergunta", has_text="Qual a diferença entre scanner e parser?").click()
-        expect(self.pagina.locator("#ia-resposta")).to_be_visible()
+        expect(self.pagina.locator(".ia-item").first.locator(".ia-resposta")).to_be_visible()
         self.assertEqual(self.pedidos_ia[0]["tipo"], "pergunta")
         self.assertEqual(self.pedidos_ia[0]["pergunta"], "Qual a diferença entre scanner e parser?")
         self.pagina.locator("#ia-perguntar").click()  # pergunta vazia não é enviada
         self.assertEqual(len(self.pedidos_ia), 1)
         self.pagina.locator("#ia-pergunta").fill("O que é um não terminal?")
         self.pagina.locator("#ia-pergunta").press("Enter")
-        expect(self.pagina.locator(".ia-alvo")).to_contain_text("O que é um não terminal?")
+        # Histórico: a nova pergunta entra em cima e a anterior continua visível.
+        expect(self.pagina.locator(".ia-item").first.locator(".ia-alvo")).to_contain_text("O que é um não terminal?")
+        expect(self.pagina.locator(".ia-item")).to_have_count(2)
+        expect(self.pagina.locator("#ia-pergunta")).to_have_value("")
         self.assertEqual(len(self.pedidos_ia), 2)
 
     def test_ia_indisponivel_mostra_mensagem_e_a_analise_continua(self):
@@ -839,12 +848,14 @@ class TestAssistenteIA(BaseInterface):
         expect(self.pagina.locator("#arvore")).to_be_visible()
 
     def test_carregando_e_cancelar(self):
+        # Atualizado no histórico de dúvidas: os botões só ficam desativados com
+        # 3 perguntas pendentes (antes, com 1), e cada pergunta tem seu Cancelar.
         self.pagina.route("**/api/ia/explicar", lambda rota: None)  # nunca responde
         self.pagina.reload()
         self.pagina.locator(".chip-pergunta").first.click()
         expect(self.pagina.locator(".ia-carregando")).to_contain_text("Gerando explicação")
         expect(self.pagina.locator("#ia-saida")).to_have_attribute("aria-busy", "true")
-        expect(self.pagina.locator(".chip-pergunta").first).to_be_disabled()
+        expect(self.pagina.locator(".chip-pergunta").first).to_be_enabled()
         self.pagina.locator("#ia-cancelar").click()
         expect(self.pagina.locator(".ia-erro")).to_have_text("Pedido de explicação cancelado.")
         expect(self.pagina.locator("#ia-saida")).to_have_attribute("aria-busy", "false")
@@ -862,7 +873,7 @@ class TestAssistenteIA(BaseInterface):
         self.pagina.on("request", lambda r: urls.append(r.url))
         self.simular()
         self.pagina.locator(".chip-pergunta").first.click()
-        expect(self.pagina.locator("#ia-resposta")).to_be_visible()
+        expect(self.pagina.locator(".ia-item").first.locator(".ia-resposta")).to_be_visible()
         self.assertFalse([u for u in urls if "11434" in u or "ollama" in u])
         self.assertTrue(any(u.endswith("/api/ia/explicar") for u in urls))
 
@@ -1087,8 +1098,8 @@ class TestAssistenteIASemantico(BaseInterface):
         self.preencher("print(y)\nz = 1 / 0\n")
         self.analisar_e_esperar("semantico_erros")
         self.pagina.locator("#lista-avisos-semanticos").get_by_role("button", name="Entender com IA").click()
-        expect(self.pagina.locator(".ia-alvo")).to_contain_text("Aviso semântico na linha 2")
-        expect(self.pagina.locator("#ia-resposta")).to_be_visible()
+        expect(self.pagina.locator(".ia-item").first.locator(".ia-alvo")).to_contain_text("Aviso semântico na linha 2")
+        expect(self.pagina.locator(".ia-item").first.locator(".ia-resposta")).to_be_visible()
         # Avisos vêm depois dos erros na referência enviada ao backend.
         self.assertEqual(self.pedidos_ia[0], {"codigo": "print(y)\nz = 1 / 0\n", "tipo": "erro_semantico", "referencia": 1})
 
@@ -1098,9 +1109,115 @@ class TestAssistenteIASemantico(BaseInterface):
         self.analisar_e_esperar("analise_ok")
         self.pagina.locator('#tabela-simbolos button', has_text="x").click()
         self.pagina.locator("#explicar-simbolo").click()
-        expect(self.pagina.locator(".ia-alvo")).to_contain_text("Símbolo x")
+        expect(self.pagina.locator(".ia-item").first.locator(".ia-alvo")).to_contain_text("Símbolo x")
         self.assertEqual(self.pedidos_ia[0]["tipo"], "simbolo")
         self.assertEqual(self.pedidos_ia[0]["referencia"], "x")
+
+
+class TestHistoricoDeDuvidasIA(BaseInterface):
+    """Histórico de dúvidas: até 3 perguntas pendentes ao mesmo tempo, enviadas
+    uma de cada vez, e respostas anteriores visíveis e salvas no navegador."""
+
+    def segurar(self):
+        """Ollama simulado que só responde quando o teste libera."""
+        self.pedidos_ia, self.rotas = [], []
+
+        def explicar(rota):
+            self.pedidos_ia.append(json.loads(rota.request.post_data))
+            self.rotas.append(rota)
+
+        self.pagina.route("**/api/ia/status", lambda r: r.fulfill(json={
+            "disponivel": True, "modelo": "llama3.2", "modelo_instalado": True, "mensagem": None}))
+        self.pagina.route("**/api/ia/explicar", explicar)
+        self.pagina.reload()
+
+    def responder(self, i, texto):
+        self.rotas[i].fulfill(json={**RESPOSTA_IA, "resposta": texto})
+
+    def chip(self, n):
+        return self.pagina.locator(".chip-pergunta").nth(n)
+
+    def test_ate_tres_perguntas_pendentes_e_a_quarta_espera(self):
+        self.segurar()
+        self.chip(0).click()
+        self.preencher("x = 1\n")
+        self.analisar_e_esperar("analise_ok")
+        self.pagina.locator("#ia-pergunta").fill("O que é um token?")
+        self.pagina.locator("#ia-pergunta").press("Enter")
+        self.chip(1).click()
+        expect(self.pagina.locator('.ia-item[data-pendente="sim"]')).to_have_count(3)
+        expect(self.pagina.locator("#ia-fila")).to_contain_text("3 de 3 perguntas pendentes")
+        expect(self.chip(2)).to_be_disabled()
+        expect(self.pagina.locator("#ia-perguntar")).to_be_disabled()
+        # Fila: só a primeira foi enviada ao backend; as outras esperam a vez.
+        self.assertEqual(len(self.pedidos_ia), 1)
+        expect(self.pagina.locator('.ia-item[data-estado="fila"]')).to_have_count(2)
+        expect(self.pagina.locator('.ia-item[data-estado="fila"]').first).to_contain_text("posição 3")
+
+    def test_respostas_chegam_em_ordem_e_ficam_no_historico(self):
+        self.segurar()
+        self.chip(0).click()
+        self.chip(1).click()
+        self.chip(2).click()
+        self.responder(0, "Resposta um.")
+        expect(self.pagina.locator('.ia-item[data-estado="sucesso"]')).to_have_count(1)
+        self.pagina.wait_for_function("() => document.querySelectorAll('.ia-item[data-estado=gerando]').length === 1")
+        self.assertEqual(len(self.pedidos_ia), 2)
+        expect(self.chip(3)).to_be_enabled()   # voltou a ter vaga
+        self.responder(1, "Resposta dois.")
+        self.pagina.wait_for_function("() => document.querySelectorAll('.ia-item[data-estado=sucesso]').length === 2")
+        self.responder(2, "Resposta três.")
+        expect(self.pagina.locator('.ia-item[data-estado="sucesso"]')).to_have_count(3)
+        # Mais recente em cima; as três respostas continuam visíveis.
+        expect(self.pagina.locator(".ia-item .ia-resposta")).to_have_text(
+            ["Resposta três.", "Resposta dois.", "Resposta um."])
+        self.assertEqual([p["pergunta"] for p in self.pedidos_ia], PERGUNTAS_CHIPS[:3])
+        expect(self.pagina.locator("#ia-total")).to_have_text("3")
+        expect(self.pagina.locator("#ia-fila")).to_be_hidden()
+        expect(self.pagina.locator("#ia-saida")).to_have_attribute("aria-busy", "false")
+
+    def test_cancelar_uma_pergunta_da_fila(self):
+        self.segurar()
+        self.chip(0).click()
+        self.chip(1).click()
+        segunda = self.pagina.locator('.ia-item[data-estado="fila"]')
+        segunda.get_by_role("button", name="Cancelar esta pergunta").click()
+        expect(self.pagina.locator('.ia-item[data-estado="erro"] .ia-erro')).to_have_text("Pedido de explicação cancelado.")
+        self.responder(0, "Só a primeira.")
+        expect(self.pagina.locator('.ia-item[data-estado="sucesso"]')).to_have_count(1)
+        self.assertEqual(len(self.pedidos_ia), 1)   # a cancelada nunca foi enviada
+
+    def test_historico_salvo_reaparece_ao_recarregar_e_pode_ser_limpo(self):
+        self.segurar()
+        self.chip(0).click()
+        self.responder(0, "Resposta guardada.")
+        expect(self.pagina.locator('.ia-item[data-estado="sucesso"]')).to_have_count(1)
+        self.pagina.reload()
+        salvo = self.pagina.locator('.ia-item[data-estado="salvo"]')
+        expect(salvo).to_have_count(1)
+        expect(salvo).to_contain_text("Do histórico salvo")
+        expect(salvo.locator(".ia-resposta")).to_have_text("Resposta guardada.")
+        expect(salvo.locator(".selo-ia")).to_contain_text("Gerado por IA (llama3.2)")
+        self.pagina.locator("#ia-limpar-historico").click()
+        expect(self.pagina.locator(".ia-item")).to_have_count(0)
+        expect(self.pagina.locator("#ia-historico-topo")).to_be_hidden()
+        self.pagina.reload()
+        expect(self.pagina.locator(".ia-item")).to_have_count(0)
+
+    def test_historico_corrompido_no_navegador_nao_quebra(self):
+        self.pagina.evaluate("localStorage.setItem('compiladores-ia-historico-v1', '{quebrado')")
+        self.pagina.reload()
+        expect(self.pagina.locator(".ia-item")).to_have_count(0)
+        expect(self.pagina.locator("#ia-status")).not_to_have_text("Verificando o assistente…", timeout=10000)
+
+    def test_resposta_com_html_no_historico_salvo_continua_texto(self):
+        self.segurar()
+        self.chip(0).click()
+        self.responder(0, "<img src=x onerror=alert(1)> texto")
+        expect(self.pagina.locator('.ia-item[data-estado="sucesso"]')).to_have_count(1)
+        self.pagina.reload()
+        expect(self.pagina.locator(".ia-item .ia-resposta")).to_contain_text("<img src=x")
+        self.assertEqual(self.pagina.locator(".ia-item img").count(), 0)
 
 
 class TestApiPeloMesmoEndereco(unittest.TestCase):

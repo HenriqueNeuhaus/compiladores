@@ -610,7 +610,8 @@ BASE_URL=http://localhost:8090 python -m unittest tests.e2e.test_interface -v
 | 18/11/2026 | Etapa 4 — Linux, Python 3.13, Node 22, servidor local | 207 de 207 | 74 de 74 | 77 de 77 | não executada nesse ambiente |
 | 18/11/2026 | Etapa 4 — Windows, Docker (`scripts/testar.ps1`) | aprovado | aprovado | 77 de 77 | aprovada (build + healthcheck, com `ollama`) |
 | 18/11/2026 | Etapa 4 — Windows, Docker (`scripts/testar-ia.ps1`, após a correção da etapa 5) | — | — | — | 5 de 5: modelo instalado, volume persistente, 4 explicações do Llama 3.2, aplicação funcionando sem o Ollama |
-| 30/11/2026 | Etapa 5 — Linux, Python 3.13, Node 22, servidor local | 336 de 336 (nenhum ignorado) | 93 de 93 | 96 de 96 | |
+| 30/11/2026 | Etapa 5 — Linux, Python 3.13, Node 22, servidor local | 336 de 336 (nenhum ignorado) | 93 de 93 | 96 de 96 | |
+
 | 30/11/2026 | Etapa 5 — Windows, Docker (`scripts/testar.ps1`) | aprovado | aprovado | 96 de 96 | 4 de 4 etapas OK (implantação, backend, frontend, interface); interface verificada também manualmente; capturas 13 a 17 em `docs/validacao/` |
 
 Evidências da execução no Docker — Etapa 2: [testes](docs/validacao/04-etapa2-testes-docker.png) e [interface](docs/validacao/05-etapa2-interface-docker.png); Etapa 3: [testes](docs/validacao/06-etapa3-testes-docker.png), [interface](docs/validacao/07-etapa3-interface-docker.png), [erros léxicos](docs/validacao/08-etapa3-erros-lexicos-docker.png) e [passo a passo](docs/validacao/09-etapa3-passo-a-passo-docker.png).
@@ -908,6 +909,7 @@ Pedido:
 - **Explicar este nó com IA**, no nó selecionado da AST;
 - **Entender erro com IA**, em cada erro sintático;
 - **Entender com IA**, em cada erro ou aviso semântico, e **Explicar este símbolo com IA**, no símbolo selecionado da tabela (Etapa 5);
+- **Histórico de dúvidas:** cada pedido vira um item da lista "Histórico de dúvidas" (o mais recente em cima), e as respostas anteriores continuam visíveis. É possível fazer **até 3 perguntas seguidas sem esperar** (por exemplo, clicar em Explicar com IA, digitar uma pergunta e clicar em outro botão): elas entram numa fila e são enviadas ao backend **uma de cada vez**, na ordem, para que nenhuma estoure o tempo limite do Ollama esperando as outras. Cada pergunta pendente tem seu botão **Cancelar esta pergunta**. As 20 respostas mais recentes ficam salvas **só no navegador** (`localStorage`) e reaparecem ao recarregar a página; **Limpar histórico** apaga a lista. A IA não recebe o histórico: cada pergunta é respondida de forma independente;
 - **Professor virtual**, com perguntas sugeridas (scanner × parser, terminais e não terminais, AST × árvore de derivação, precedência, parser descendente recursivo, recursão à esquerda) e campo livre.
 
 Toda resposta aparece com o selo **"Gerado por IA (llama3.2)"**, o tempo de geração, o aviso de que pode conter erros e os dados enviados. Durante a geração há um indicador de carregamento com o tempo decorrido e um botão **Cancelar**. A interface consulta `GET /api/ia/status` ao abrir e mostra se o assistente está disponível.

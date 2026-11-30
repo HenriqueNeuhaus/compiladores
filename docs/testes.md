@@ -2,6 +2,17 @@
 
 Registro das execuções de teste do projeto, em ordem cronológica. Cada etapa traz o que foi testado, os comandos usados, os resultados, as falhas encontradas e o que ainda falta.
 
+## Assistente de IA — histórico de dúvidas e até 3 perguntas pendentes (30/11/2026)
+
+**Mudança:** o painel do assistente mostrava uma resposta por vez e bloqueava os botões enquanto gerava. Agora cada pedido entra no "Histórico de dúvidas" (mais recente em cima, respostas anteriores visíveis), até 3 pedidos podem estar pendentes (fila enviada ao backend um de cada vez) e as 20 últimas respostas ficam no `localStorage`. O backend não mudou.
+
+| Comando | Resultado |
+| --- | --- |
+| `cd frontend && node --test "tests/unit/*.test.js"` | 99 aprovados (93 + 6 novos em `assistente-historico.test.js`: limite de 3, ordem, limite de 20, armazenamento ausente/corrompido/bloqueado, horário) |
+| `BASE_URL=http://localhost:8090 python -m unittest tests.e2e.test_interface -v` | 102 aprovados (96 + 6 novos em `TestHistoricoDeDuvidasIA`: 3 pendentes e a 4ª espera, fila envia um de cada vez, respostas em ordem e visíveis, cancelar um item da fila, histórico salvo após recarregar e Limpar histórico, armazenamento corrompido, HTML da resposta salvo continua texto) |
+
+Testes da Etapa 4/5 atualizados de propósito: os que liam `#ia-resposta` ou `.ia-alvo` passaram a ler o primeiro item do histórico (`.ia-item`), porque agora há várias respostas na tela; `test_carregando_e_cancelar` verifica que os botões continuam ativos com 1 pergunta pendente (antes ficavam desativados) e `test_professor_virtual_pergunta_sugerida_e_livre` verifica que as duas respostas ficam visíveis.
+
 ## Etapa 5 — Análise semântica (30/11/2026)
 
 **Ambiente das execuções:** Linux, Python 3.13, Starlette 1.7.0, Node.js 22, Playwright com Chromium, servidor local `tests/e2e/servidor_local.py` (frontend + backend real, sem Ollama). Depois, as mesmas suítes foram executadas no **Docker (Windows)** com `scripts\testar.ps1`, todas aprovadas (ver "Execução final de regressão" e a captura 17).

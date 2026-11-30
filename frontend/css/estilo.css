@@ -573,8 +573,22 @@ li[aria-expanded="false"] > ul[role="group"] { display: none; }
 }
 .botao-secundario { min-height: 44px; padding: 6px 14px; border: 1px solid var(--linha); background: var(--folha); color: var(--tinta); }
 .ia-saida { margin-top: 14px; }
-.ia-saida:empty { display: none; }
-.ia-saida > * { margin: 0 0 8px; }
+/* Histórico de dúvidas: até 3 pendentes, respostas anteriores visíveis. */
+.ia-fila { margin: 0 0 10px; padding: 8px 12px; border-radius: var(--raio); background: #eef4fb; color: var(--tinta); font-size: 0.9375rem; }
+.ia-historico-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.ia-historico-topo h3 { margin: 0; font-size: 1rem; }
+.ia-historico-topo .botao-texto { margin-top: 0; }
+.ia-historico-nota { margin: 4px 0 10px; }
+.ia-historico { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 12px; }
+.ia-item { padding: 12px 14px; border: 1px solid var(--linha); border-left: 4px solid var(--acao); border-radius: var(--raio); background: var(--folha); }
+.ia-item > * { margin: 0 0 8px; }
+.ia-item > *:last-child { margin-bottom: 0; }
+.ia-item[data-estado="fila"] { border-left-color: #9aa5b1; }
+.ia-item[data-estado="gerando"] { border-left-color: #b8860b; }
+.ia-item[data-estado="erro"] { border-left-color: var(--aviso); }
+.ia-item[data-estado="salvo"] { border-left-color: #9aa5b1; }
+.ia-meta { font-size: 0.75rem; color: var(--tinta-suave); }
+.ia-cancelar-item { margin-top: 0; }
 .ia-alvo { color: var(--tinta-suave); font-size: 0.9375rem; }
 .ia-carregando { display: flex; align-items: center; gap: 8px; color: var(--tinta-suave); }
 .ia-girando {
