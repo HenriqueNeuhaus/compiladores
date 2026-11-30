@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Visualizador de Compiladores — Python</title>
-  <meta name="description" content="Software educacional para estudar análise léxica e sintática com um subconjunto de Python.">
+  <meta name="description" content="Software educacional para estudar as análises léxica, sintática e semântica com um subconjunto de Python.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&display=swap">
@@ -27,13 +27,13 @@
         <span class="fase-nome">Tokens</span>
         <span class="fase-estado">disponível</span>
       </li>
-      <li class="fase atual" aria-current="step">
+      <li class="fase feita">
         <span class="fase-nome">Árvore sintática</span>
         <span class="fase-estado">disponível</span>
       </li>
-      <li class="fase">
+      <li class="fase atual" aria-current="step">
         <span class="fase-nome">Semântica</span>
-        <span class="fase-estado">em breve</span>
+        <span class="fase-estado">disponível</span>
       </li>
     </ol>
   </header>
@@ -79,7 +79,8 @@
         <p>O <strong>scanner</strong> (analisador léxico) é a primeira fase do compilador. Ele lê o código caractere a caractere e agrupa os caracteres em <strong>lexemas</strong>, como <code>while</code>, <code>contador</code> ou <code>&lt;=</code>.</p>
         <p>Cada lexema recebe uma categoria e vira um <strong>token</strong>: <code>while</code> é PALAVRA_RESERVADA, <code>contador</code> é IDENTIFICADOR e <code>&lt;=</code> é OPERADOR_RELACIONAL. Espaços e comentários são lidos, mas descartados.</p>
         <p>Em Python a indentação define os blocos, por isso o scanner também produz tokens sem texto: NOVA_LINHA no fim de cada instrução, INDENT quando um bloco começa e DEDENT quando ele termina.</p>
-        <p>Subconjunto aceito: atribuições, números inteiros e reais, strings, <code>+ - * / %</code>, <code>== != &lt; &lt;= &gt; &gt;=</code>, <code>if</code>/<code>elif</code>/<code>else</code>, <code>while</code>, <code>True</code>/<code>False</code>, <code>print</code> e blocos por indentação. A árvore sintática chega na Etapa 4.</p>
+        <p>Subconjunto aceito: atribuições, números inteiros e reais, strings, <code>+ - * / %</code>, <code>== != &lt; &lt;= &gt; &gt;=</code>, <code>if</code>/<code>elif</code>/<code>else</code>, <code>while</code>, <code>True</code>/<code>False</code>, chamadas de funções embutidas (<code>print</code>, <code>input</code>, <code>len</code>…) e blocos por indentação.</p>
+        <p><strong>Três tipos de erro:</strong> <span class="selo-erro selo-lexico">Erro léxico</span> (caractere ou palavra inválida), <span class="selo-erro selo-sintatico">Erro sintático</span> (estrutura gramatical inválida) e <span class="selo-erro selo-semantico">Erro semântico</span> (a estrutura está certa, mas o significado não, como usar uma variável que não existe).</p>
       </details>
     </section>
 
@@ -151,7 +152,7 @@
           <p>O <strong>parser</strong> (analisador sintático) recebe a sequência de tokens do scanner e verifica se ela segue a <strong>gramática</strong> da linguagem. O scanner reconhece as palavras; o parser reconhece as frases.</p>
           <p>Este parser é <strong>descendente recursivo</strong>: cada regra da gramática é uma função, e cada função chama as regras de que precisa. A pilha de regras no passo a passo mostra quais funções estão abertas em cada momento.</p>
           <p>A <strong>AST</strong> guarda só o que importa: em <code>x = 10 + 5 * 2</code>, a multiplicação fica abaixo da adição porque é calculada primeiro. A <strong>árvore de derivação</strong> mostra todas as regras aplicadas e todos os tokens, inclusive os que a AST descarta, como parênteses e <code>:</code>.</p>
-          <p>A gramática completa (EBNF) está em <code>docs/gramatica.md</code>. A análise semântica (Etapa 5) ainda não foi implementada.</p>
+          <p>A gramática completa (EBNF) está em <code>docs/gramatica.md</code>. A AST é a entrada da análise semântica, logo abaixo: ao selecionar um nó, aparece também o tipo que o analisador semântico calculou para ele.</p>
         </details>
 
         <div class="reprodutor" id="sint-reprodutor" role="group" aria-label="Controles do passo a passo do parser">
@@ -207,13 +208,70 @@
       </div>
     </section>
 
+    <section class="painel painel-analise" id="analise-semantica" aria-labelledby="titulo-semantica" hidden>
+      <div class="painel-topo">
+        <h2 id="titulo-semantica">Análise semântica e tabela de símbolos</h2>
+        <p class="aviso-desatualizado" id="aviso-desatualizado-sem" hidden>O código mudou depois da análise. Clique em Analisar código para atualizar.</p>
+      </div>
+      <p class="sintatico-motivo" id="semantico-motivo" role="status" hidden></p>
+
+      <div id="semantico-conteudo">
+        <details class="escopo explicacao-ast" id="explicacao-semantica">
+          <summary>O que é a análise semântica e a tabela de símbolos?</summary>
+          <p>O scanner reconhece as palavras; o parser, as frases; a <strong>análise semântica</strong> verifica se o programa <strong>faz sentido</strong>. Em <code>total = contador + 1</code> a sintaxe está correta, mas, se <code>contador</code> nunca recebeu valor, a soma não tem significado.</p>
+          <p>O analisador percorre a AST na ordem em que o Python executaria o programa e guarda cada nome em uma <strong>tabela de símbolos</strong>: o nome, o tipo do valor, o escopo, onde foi declarado e onde foi usado. Em Python, <strong>atribuir é declarar</strong>: a variável passa a existir no primeiro <code>=</code>.</p>
+          <p>Há dois <strong>escopos</strong>: o <em>embutido</em> (funções que o Python já traz, como <code>print</code> e <code>len</code>) e o <em>global</em> (as variáveis do programa). Um nome é procurado primeiro no global e depois no embutido. Diferente de C e Java, <strong>blocos de if e while não criam escopo</strong>: uma variável criada dentro do if continua visível depois dele, mas só existe se o bloco tiver sido executado.</p>
+          <p>Cada diagnóstico explica a <strong>regra violada</strong>, sugere uma correção e diz qual exceção o Python lançaria (por exemplo, <code>NameError</code>). <strong>Erros</strong> violam uma regra da linguagem; <strong>avisos</strong> apontam código aceito, mas provavelmente errado (como um laço que nunca termina).</p>
+        </details>
+
+        <p class="semantico-resumo" id="semantico-resumo" role="status"></p>
+
+        <div class="analise-grade grade-semantica">
+          <div class="bloco-simbolos">
+            <h3>Tabela de símbolos por escopo</h3>
+            <div id="tabela-simbolos"></div>
+            <div class="no-detalhes simbolo-detalhes" id="simbolo-detalhes" aria-live="polite"></div>
+          </div>
+          <div class="bloco-codigo-sem">
+            <h3>Código</h3>
+            <div class="codigo-destacado codigo-sintatico" id="sem-codigo" aria-label="Código com as ocorrências do símbolo e os diagnósticos semânticos"></div>
+            <ul class="legenda legenda-semantica" aria-label="Legenda do código">
+              <li><span class="seg trecho-declaracao">x</span> declaração (1ª atribuição)</li>
+              <li><span class="seg trecho-atribuicao">x</span> nova atribuição</li>
+              <li><span class="seg trecho-uso">x</span> uso</li>
+              <li><span class="seg trecho-erro-semantico">⊘ x</span> erro semântico</li>
+              <li><span class="seg trecho-aviso-semantico">⚠ x</span> aviso semântico</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="reprodutor" id="sem-reprodutor" role="group" aria-label="Controles do passo a passo da análise semântica">
+          <h3 class="reprodutor-titulo">Passo a passo do analisador semântico</h3>
+          <div class="controles">
+            <button type="button" class="botao-passo" id="sem-inicio" aria-label="Primeiro passo da análise semântica">⏮</button>
+            <button type="button" class="botao-passo" id="sem-anterior" aria-label="Passo anterior da análise semântica">◀</button>
+            <button type="button" class="botao-principal" id="sem-reproduzir" aria-pressed="false">Reproduzir</button>
+            <button type="button" class="botao-passo" id="sem-proximo" aria-label="Próximo passo da análise semântica">▶</button>
+            <button type="button" class="botao-passo" id="sem-fim" aria-label="Último passo da análise semântica">⏭</button>
+            <span class="passo-contador" id="sem-contador">Passo 1 de 1</span>
+          </div>
+          <input type="range" id="sem-barra" min="0" max="0" value="0" aria-label="Escolher o passo da análise semântica">
+          <p class="passo-descricao" id="sem-descricao" aria-live="polite"></p>
+          <div class="pilha-area">
+            <span class="pilha-rotulo" id="sem-tabela-rotulo">Escopo global neste passo (nome: tipo)</span>
+            <ol class="pilha tabela-passo" id="sem-tabela-passo" aria-labelledby="sem-tabela-rotulo"></ol>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="painel painel-analise painel-ia" id="assistente-ia" aria-labelledby="titulo-ia">
       <div class="painel-topo">
         <h2 id="titulo-ia">Assistente de IA (Llama 3.2)</h2>
         <p class="ia-status" id="ia-status" data-disponivel="verificando" role="status">Verificando o assistente…</p>
       </div>
       <div class="ia-corpo">
-        <p class="ia-explicacao">O assistente explica os resultados do compilador. Ele <strong>não</strong> faz a análise: tokens, AST e erros vêm sempre do scanner e do parser deste projeto. Use os botões <em>Explicar com IA</em> no token do passo a passo, no nó selecionado da árvore ou em um erro sintático, ou faça uma pergunta abaixo. As respostas são geradas por IA e podem conter erros.</p>
+        <p class="ia-explicacao">O assistente explica os resultados do compilador. Ele <strong>não</strong> faz a análise: tokens, AST, tabela de símbolos e erros vêm sempre do scanner, do parser e do analisador semântico deste projeto. Use os botões <em>Explicar com IA</em> no token do passo a passo, no nó selecionado da árvore, em um símbolo da tabela ou em um erro, ou faça uma pergunta abaixo. As respostas são geradas por IA e podem conter erros.</p>
         <ul class="ia-sugestoes" id="ia-sugestoes" aria-label="Perguntas sugeridas"></ul>
         <form class="ia-formulario" id="ia-formulario">
           <label for="ia-pergunta">Sua pergunta ao professor virtual</label>

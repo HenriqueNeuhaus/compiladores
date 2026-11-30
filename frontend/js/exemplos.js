@@ -1,6 +1,6 @@
 // Programas de exemplo do subconjunto de Python tratado pelo projeto.
-// Cada exemplo indica as construções que pretende demonstrar nas próximas
-// etapas (análise léxica e sintática).
+// Cada exemplo indica as construções que pretende demonstrar (análises
+// léxica, sintática e, desde a Etapa 5, semântica).
 
 export const EXEMPLOS = [
   {
@@ -60,6 +60,57 @@ export const EXEMPLOS = [
       "r2 = 20 - 5 - 3",
       "r3 = (10 + 5) * 2",
       "r4 = -r1 % 3",
+      "",
+    ].join("\n"),
+  },
+  {
+    id: "tabela-simbolos",
+    titulo: "Tabela de símbolos e escopos",
+    construcoes:
+      "variáveis de tipos diferentes no escopo global, funções embutidas (len, print) no escopo embutido e uma variável definida nos dois ramos do if: em Python, blocos não criam escopo",
+    codigo: [
+      "# Tabela de símbolos: escopos embutido e global",
+      'nome = "Ana"',
+      "nota = 8.5",
+      "faltas = 2",
+      "if nota >= 7:",
+      '    situacao = "aprovada"',
+      "else:",
+      '    situacao = "em recuperação"',
+      "tamanho = len(nome)",
+      "print(nome, situacao, tamanho, faltas)",
+      "",
+    ].join("\n"),
+  },
+  {
+    id: "erros-semanticos",
+    titulo: "Erros semânticos (vários)",
+    construcoes:
+      "sintaxe correta, mas significado errado: comparação de texto com número, variável definida só dentro do if, nome sem atribuição, função inexistente e soma de texto com número. Veja a regra violada e a sugestão de cada erro",
+    codigo: [
+      "# Programa com erros semânticos (a sintaxe está correta)",
+      'idade = input("Sua idade: ")',
+      "if idade >= 18:",
+      '    situacao = "maior de idade"',
+      "print(situacao)",
+      "total = contador + 1",
+      "media = soma(10, 20) / 2",
+      'mensagem = "Idade: " + 5',
+      "",
+    ].join("\n"),
+  },
+  {
+    id: "avisos-semanticos",
+    titulo: "Avisos semânticos (código suspeito)",
+    construcoes:
+      "programa aceito, mas com problemas prováveis: laço while que nunca termina, divisão por zero e variável que esconde uma função embutida",
+    codigo: [
+      "# Programa válido, mas com avisos semânticos",
+      "i = 0",
+      "while i < 3:",
+      "    print(i)",
+      "metade = 10 / 0",
+      "len = 5",
       "",
     ].join("\n"),
   },

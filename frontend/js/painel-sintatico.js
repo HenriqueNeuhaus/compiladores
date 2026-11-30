@@ -18,6 +18,7 @@ import {
   TIPOS_NO,
   tokensDoNo,
 } from "./sintatico.js";
+import { diagnosticos, tipoDoNo } from "./semantico.js";
 
 const INTERVALO_REPRODUCAO_MS = 700;
 const EXPANDIR_TUDO_ATE = 400; // nós; acima disso a árvore abre só os primeiros níveis
@@ -349,6 +350,9 @@ export function iniciarPainelSintatico(raiz, { selecionarNoEditor, aoSelecionarN
     const cat = categoriaDoNo(no.tipo);
     const tokens = tokensDoNo(no, estado.dados.tokens);
     const atributos = Object.entries(no.atributos || {});
+    // Etapa 5: tipo calculado pelo analisador semântico e diagnósticos deste nó.
+    const tipoSemantico = tipoDoNo(estado.dados.semantico, no.id);
+    const doNo = diagnosticos(estado.dados.semantico).filter((d) => d.no_id === no.id);
     el.detalhes.replaceChildren(
       criar("h4", {}, criar("span", { className: `no-simbolo ${cat.classe}`, textContent: cat.simbolo, "aria-hidden": "true" }), ` ${no.tipo}`),
       criar("p", { className: "no-descricao", textContent: `${info ? info.descricao : ""} (${cat.nome}).` }),
@@ -365,6 +369,11 @@ export function iniciarPainelSintatico(raiz, { selecionarNoEditor, aoSelecionarN
         atributos.length ? criar("dd", { textContent: atributos.map(([k, v]) => `${k} = ${v}`).join("; ") }) : null,
         criar("dt", { textContent: "Filhos" }),
         criar("dd", { textContent: no.filhos.length ? no.filhos.map((f) => f.tipo).join(", ") : "nenhum (folha)" }),
+        tipoSemantico ? criar("dt", { textContent: "Tipo (semântica)" }) : null,
+        tipoSemantico ? criar("dd", { className: "no-tipo-semantico" }, criar("code", { textContent: tipoSemantico })) : null,
+        doNo.length ? criar("dt", { textContent: "Diagnóstico semântico" }) : null,
+        doNo.length ? criar("dd", { className: "no-diagnosticos" }, doNo.map((d) =>
+          `${d.nivel === "erro" ? "⊘ erro" : "⚠ aviso"} ${d.regra}`).join("; ")) : null,
       ),
       criar("p", { className: "tokens-titulo", textContent: `Tokens que formam este nó (${tokens.length}):` }),
       criar(

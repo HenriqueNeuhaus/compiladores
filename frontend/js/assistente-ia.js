@@ -1,6 +1,7 @@
 // Painel "Assistente de IA": professor virtual e explicações contextuais
-// (token, nó da AST e erro sintático) geradas pelo Llama 3.2 via backend.
-// A IA só explica: tokens, AST e erros continuam vindo do scanner e do parser.
+// (token, nó da AST, erro sintático, símbolo e erro semântico) geradas pelo
+// Llama 3.2 via backend. A IA só explica: tokens, AST, tabela de símbolos e
+// erros continuam vindo do scanner, do parser e do analisador semântico.
 
 export const PERGUNTAS_SUGERIDAS = [
   "Qual a diferença entre scanner e parser?",
@@ -9,6 +10,8 @@ export const PERGUNTAS_SUGERIDAS = [
   "Como a precedência dos operadores aparece na árvore?",
   "Como funciona um parser descendente recursivo?",
   "Por que a gramática evita recursão à esquerda?",
+  "O que a análise semântica verifica que o parser não verifica?",
+  "O que é a tabela de símbolos e para que serve o escopo?",
 ];
 
 export function iniciarAssistente(raiz, { explicar, consultarStatus }) {
@@ -136,6 +139,11 @@ export function iniciarAssistente(raiz, { explicar, consultarStatus }) {
     explicarToken(indice, lexema) { return pedir({ tipo: "token", referencia: indice }, `Token ${lexema}`); },
     explicarNo(no) { return pedir({ tipo: "no", referencia: no.id }, `Nó ${no.tipo}`); },
     explicarErro(indice, erro) { return pedir({ tipo: "erro", referencia: indice }, `Erro na linha ${erro.linha}`); },
+    explicarErroSemantico(indice, d) {
+      const rotulo = d.tipo === "AVISO_SEMANTICO" ? "Aviso semântico" : "Erro semântico";
+      return pedir({ tipo: "erro_semantico", referencia: indice }, `${rotulo} na linha ${d.linha} (${d.regra})`);
+    },
+    explicarSimbolo(s) { return pedir({ tipo: "simbolo", referencia: s.nome }, `Símbolo ${s.nome}`); },
     atualizarStatus,
   };
 }

@@ -5,14 +5,18 @@
 import { contarTexto, validarCodigo } from "./validacao.js";
 import { CATEGORIAS, normalizarQuebras, resumoContagem, rotuloLexema, segmentarCodigo } from "./lexico.js";
 import { iniciarPainelSintatico } from "./painel-sintatico.js";
+import { criarCartaoDiagnostico, iniciarPainelSemantico } from "./painel-semantico.js";
 import { iniciarAssistente } from "./assistente-ia.js";
 import { textoEncontrado, textoEsperado } from "./sintatico.js";
+import { diagnosticos, estadoDoResultado, FASES_ERRO } from "./semantico.js";
 
 const TITULOS = {
   analise_ok: "Análise concluída",
   lexico_ok: "Análise léxica concluída",
   lexico_erros: "Erros léxicos encontrados",
   sintatico_erros: "Erros sintáticos encontrados",
+  semantico_erros: "Erros semânticos encontrados",
+  semantico_avisos: "Análise concluída com avisos semânticos",
   entrada: "Revise o código-fonte",
   comunicacao: "Sem resposta do servidor",
   inesperado: "Algo deu errado",
@@ -93,6 +97,7 @@ export function iniciarInterface(raiz, { enviar, exemplos, explicar, consultarSt
     el.numeros.scrollTop = el.codigo.scrollTop;
     if (!el.analise.hidden) el.desatualizado.hidden = false;
     painel?.marcarDesatualizado();
+    painelSemantico?.marcarDesatualizado();
   }
   el.codigo.addEventListener("input", atualizarEditor);
   el.codigo.addEventListener("scroll", () => {
@@ -144,6 +149,19 @@ export function iniciarInterface(raiz, { enviar, exemplos, explicar, consultarSt
     explicarNo: assistente ? (no) => assistente.explicarNo(no) : null,
   });
 
+  // Painel da análise semântica (Etapa 5): tabela de símbolos, código e passo a passo.
+  function verNoNaAst(id) {
+    painel.selecionarNo(id);
+    raiz.querySelector("#analise-sintatica")?.scrollIntoView?.({ block: "start" });
+  }
+  const painelSemantico = raiz.querySelector("#analise-semantica")
+    ? iniciarPainelSemantico(raiz, {
+        selecionarNoEditor,
+        verNoNaAst,
+        explicarSimbolo: assistente ? (s) => assistente.explicarSimbolo(s) : null,
+      })
+    : null;
+
   const botaoExplicarToken = raiz.querySelector("#explicar-token");
   botaoExplicarToken?.addEventListener("click", () => {
     const passo = analise?.passos[atual];
@@ -172,8 +190,8 @@ export function iniciarInterface(raiz, { enviar, exemplos, explicar, consultarSt
         { className: "como-usar" },
         criar("li", { textContent: "Escreva um programa em Python ou escolha um exemplo." }),
         criar("li", { textContent: "Clique em Analisar código." }),
-        criar("li", { textContent: "Veja aqui o resumo e os erros léxicos ou sintáticos." }),
-        criar("li", { textContent: "Abaixo do editor, acompanhe o scanner gerando os tokens e o parser montando a árvore sintática, passo a passo." }),
+        criar("li", { textContent: "Veja aqui o resumo e os erros léxicos, sintáticos ou semânticos, cada um com seu selo." }),
+        criar("li", { textContent: "Abaixo do editor, acompanhe o scanner gerando os tokens, o parser montando a árvore sintática e o analisador semântico preenchendo a tabela de símbolos, passo a passo." }),
       ),
     );
   }
@@ -206,7 +224,7 @@ export function iniciarInterface(raiz, { enviar, exemplos, explicar, consultarSt
     );
   }
 
-  function listaDeOcorrencias(id, titulo, itens, classe, passoDe) {
+  function listaDeOcorrencias(id, titulo, itens, classe, passoDe, selo = null) {
     if (!itens.length) return null;
     return criar(
       "section",
@@ -219,6 +237,7 @@ export function iniciarInterface(raiz, { enviar, exemplos, explicar, consultarSt
           criar(
             "li",
             {},
+            selo ? criar("span", { className: `selo-erro ${selo.classe}`, textContent: selo.rotulo }) : null,
             criar("p", { textContent: item.mensagem }),
             criar("button", {
               type: "button",
@@ -248,6 +267,33 @@ export function iniciarInterface(raiz, { enviar, exemplos, explicar, consultarSt
     el.analise.hidden = true;
     el.desatualizado.hidden = true;
     painel.ocultar();
+    painelSemantico?.ocultar();
+  }
+
+  function listaDeDiagnosticosSemanticos(semantico, nivel) {
+    const itens = diagnosticos(semantico).filter((d) => d.nivel === nivel);
+    if (!itens.length) return null;
+    const erro = nivel === "erro";
+    return criar(
+      "section",
+      { id: erro ? "lista-erros-semanticos" : "lista-avisos-semanticos",
+        className: `ocorrencias ${erro ? "erros erros-semanticos" : "avisos avisos-semanticos"}` },
+      criar("h4", { textContent: `${erro ? "Erros semânticos" : "Avisos semânticos"} (${itens.length})` }),
+      criar(
+        "ul",
+        {},
+        ...itens.map((d) =>
+          criarCartaoDiagnostico(doc, d, {
+            mostrarNoCodigo: (x) => {
+              painelSemantico?.mostrarDiagnostico(x);
+              selecionarNoEditor(x);
+            },
+            verNaAst: (x) => verNoNaAst(x.no_id),
+            explicar: assistente ? (x) => assistente.explicarErroSemantico(x.referencia, x) : null,
+          }),
+        ),
+      ),
+    );
   }
 
   function listaDeErrosSintaticos(sintatico) {
@@ -264,7 +310,7 @@ export function iniciarInterface(raiz, { enviar, exemplos, explicar, consultarSt
           criar(
             "li",
             { dataset: { codigo: erro.codigo } },
-            criar("span", { className: "selo-erro", textContent: "Erro sintático" }),
+            criar("span", { className: `selo-erro ${FASES_ERRO.sintatico.classe}`, textContent: FASES_ERRO.sintatico.rotulo }),
             criar("p", { textContent: erro.mensagem }),
             criar(
               "dl",
@@ -500,16 +546,17 @@ export function iniciarInterface(raiz, { enviar, exemplos, explicar, consultarSt
       const r = await enviar(codigo);
       if (r.tipo === "sucesso" && Array.isArray(r.dados.tokens)) {
         const dados = r.dados;
-        const ok = dados.sucesso === true;
         const sint = dados.sintatico;
-        let estado = ok ? "lexico_ok" : "lexico_erros";
-        if (ok && sint && sint.executado) estado = sint.sucesso ? "analise_ok" : "sintatico_erros";
+        const estado = estadoDoResultado(dados);
         mostrar(
           estado,
           dados.mensagem,
           listaDeContagem(dados.contagem),
           listaDeErrosSintaticos(sint),
-          listaDeOcorrencias("lista-erros", "Erros léxicos", dados.erros ?? [], "erros", (i) => analise?.passoDoErro.get(i)),
+          listaDeDiagnosticosSemanticos(dados.semantico, "erro"),
+          listaDeDiagnosticosSemanticos(dados.semantico, "aviso"),
+          listaDeOcorrencias("lista-erros", "Erros léxicos", dados.erros ?? [], "erros", (i) => analise?.passoDoErro.get(i),
+            FASES_ERRO.lexico),
           listaDeOcorrencias("lista-avisos", "Avisos", dados.avisos ?? [], "avisos", (i) => {
             const aviso = dados.avisos[i];
             const indiceToken = (dados.tokens ?? []).findIndex((t) => t.linha === aviso.linha && t.coluna === aviso.coluna);
@@ -520,6 +567,8 @@ export function iniciarInterface(raiz, { enviar, exemplos, explicar, consultarSt
         mostrarAnalise(normalizarQuebras(codigo), dados);
         if (sint) painel.mostrar(normalizarQuebras(codigo), dados);
         else painel.ocultar();
+        if (dados.semantico && painelSemantico) painelSemantico.mostrar(normalizarQuebras(codigo), dados);
+        else painelSemantico?.ocultar();
       } else if (r.tipo === "sucesso") {
         ocultarAnalise();
         mostrar("inesperado", "Ocorreu um erro inesperado ao processar a solicitação. Tente novamente.");
@@ -541,5 +590,6 @@ export function iniciarInterface(raiz, { enviar, exemplos, explicar, consultarSt
   atualizarEditor();
   mostrarVazio();
   el.painel = painel;
+  el.painelSemantico = painelSemantico;
   return el;
 }

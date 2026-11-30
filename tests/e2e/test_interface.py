@@ -99,11 +99,13 @@ class TestTelaPrincipal(BaseInterface):
         expect(self.pagina.locator("#analise-lexica")).to_be_hidden()
 
     def test_fase_de_tokens_disponivel_e_arvore_em_breve(self):
-        # Etapa 4: a fase atual passou de "Tokens" para "Árvore sintática".
-        expect(self.pagina.locator(".fase.atual")).to_contain_text("Árvore sintática")
+        # Etapa 5: a fase atual passou de "Árvore sintática" para "Semântica",
+        # e todas as fases estão disponíveis (antes: Semântica "em breve").
+        expect(self.pagina.locator(".fase.atual")).to_contain_text("Semântica")
         expect(self.pagina.locator(".fase.atual")).to_contain_text("disponível")
-        expect(self.pagina.locator(".fase").nth(1)).to_contain_text("disponível")
-        expect(self.pagina.locator(".fase").nth(3)).to_contain_text("em breve")
+        for i in range(4):
+            expect(self.pagina.locator(".fase").nth(i)).to_contain_text("disponível")
+        expect(self.pagina.locator(".fase", has_text="em breve")).to_have_count(0)
 
     def test_sem_rolagem_horizontal_em_tela_de_celular(self):
         self.pagina.set_viewport_size({"width": 360, "height": 780})
@@ -184,7 +186,9 @@ class TestExemplos(BaseInterface):
         # Só o exemplo "erros-lexicos" tem erros léxicos; o de erro sintático
         # tem só tokens válidos e agora é recusado pelo parser (Etapa 4).
         resultado_esperado = {"erros-lexicos": "lexico_erros", "erro-sintatico": "sintatico_erros",
-                              "erros-sintaticos": "sintatico_erros"}
+                              "erros-sintaticos": "sintatico_erros",
+                              # Etapa 5: exemplos semânticos
+                              "erros-semanticos": "semantico_erros", "avisos-semanticos": "semantico_avisos"}
         for exemplo in self.exemplos():
             with self.subTest(exemplo=exemplo["id"]):
                 self.pagina.select_option("#exemplo", exemplo["id"])
@@ -199,9 +203,11 @@ class TestEnvioEComunicacao(BaseInterface):
             self.botao.click()
         self.assertEqual(info.value.status, 200)
         expect(self.resultado).to_have_attribute("data-estado", "analise_ok")
-        # Etapa 4: a mensagem resume as análises léxica e sintática.
+        # Etapa 4: a mensagem resume as análises léxica e sintática; a Etapa 5
+        # acrescenta o resumo da análise semântica no fim.
         expect(self.mensagem).to_have_text(
-            "Análises léxica e sintática concluídas sem erros: 10 tokens reconhecidos e AST com 6 nós.")
+            "Análises léxica e sintática concluídas sem erros: 10 tokens reconhecidos e AST com 6 nós. "
+            "Análise semântica concluída sem erros; tabela de símbolos com 1 variável.")
         expect(self.pagina.locator("#total-tokens")).to_have_text("10")
         expect(self.codigo).to_have_value("x = 10\nprint(x)")  # código preservado
 
@@ -338,7 +344,9 @@ class TestTabelaDeTokens(BaseInterface):
 class TestCodigoDestacado(BaseInterface):
     def test_cada_categoria_recebe_sua_cor(self):
         self.preencher('if nota >= 7:\n    print("ok")  # fim\n')
-        self.analisar_e_esperar("analise_ok")
+        # Etapa 5: 'nota' nunca recebe valor, então há um erro semântico; o
+        # teste trata só das cores léxicas, que continuam iguais.
+        self.analisar_e_esperar("semantico_erros")
         area = self.pagina.locator("#codigo-destacado")
         for texto, classe in [("if", "cat-palavra"), ("nota", "cat-identificador"), (">=", "cat-operador"),
                               ("7", "cat-numero"), ('"ok"', "cat-string"), ("# fim", "cat-comentario")]:
@@ -354,7 +362,7 @@ class TestCodigoDestacado(BaseInterface):
         # Regressão (validação no Docker): com a fonte JetBrains Mono carregada,
         # ">=" aparecia como um único símbolo "≥" no editor, no código e na tabela.
         self.preencher("x = a >= 1\ny = b != 2\n")
-        self.analisar_e_esperar("analise_ok")
+        self.analisar_e_esperar("semantico_erros")  # Etapa 5: 'a' e 'b' sem atribuição
         for seletor in ("#codigo", "#codigo-destacado .cat-operador", "#tabela-tokens .lexema code",
                         "#explicacao code"):
             with self.subTest(seletor=seletor):
@@ -857,6 +865,242 @@ class TestAssistenteIA(BaseInterface):
         expect(self.pagina.locator("#ia-resposta")).to_be_visible()
         self.assertFalse([u for u in urls if "11434" in u or "ollama" in u])
         self.assertTrue(any(u.endswith("/api/ia/explicar") for u in urls))
+
+
+# ---------------------------------------------------------------------------
+# Etapa 5: análise semântica e tabela de símbolos
+# ---------------------------------------------------------------------------
+
+PROGRAMA_SEMANTICO = "x = 10\ntotal = x + 5\nprint(totl)\n"
+
+
+class TestAnaliseSemanticaNaInterface(BaseInterface):
+    def painel(self):
+        return self.pagina.locator("#analise-semantica")
+
+    def test_tabela_de_simbolos_para_codigo_valido(self):
+        self.pagina.select_option("#exemplo", "tabela-simbolos")
+        self.analisar_e_esperar("analise_ok")
+        expect(self.painel()).to_be_visible()
+        expect(self.pagina.locator("#semantico-resumo")).to_contain_text("sem erros")
+        embutido = self.pagina.locator('.escopo-simbolos[data-escopo="embutido"]')
+        globais = self.pagina.locator('.escopo-simbolos[data-escopo="global"]')
+        expect(embutido.locator("tbody tr")).to_have_count(2)            # len e print
+        expect(globais.locator("tbody tr")).to_have_count(5)
+        linha = globais.locator('tr[data-simbolo="situacao"]')
+        expect(linha).to_contain_text("str")
+        expect(linha).to_contain_text("linha 6, coluna 5")              # declarada dentro do if
+        expect(globais.locator('tr[data-simbolo="nota"]')).to_contain_text("float")
+        expect(embutido.locator('tr[data-simbolo="len"]')).to_contain_text("len(texto) -> int")
+        # Sem diagnósticos semânticos na área de resultado.
+        expect(self.pagina.locator("#lista-erros-semanticos")).to_have_count(0)
+
+    def test_erro_semantico_com_mensagem_localizacao_regra_e_sugestao(self):
+        self.preencher(PROGRAMA_SEMANTICO)
+        self.analisar_e_esperar("semantico_erros")
+        expect(self.pagina.locator("#resultado-titulo")).to_have_text("Erros semânticos encontrados")
+        cartao = self.pagina.locator("#lista-erros-semanticos li")
+        expect(cartao).to_have_count(1)
+        expect(cartao.locator(".selo-erro")).to_have_text("Erro semântico")
+        expect(cartao.locator(".diagnostico-mensagem")).to_have_text(
+            "Erro semântico na linha 3, coluna 7: o identificador 'totl' foi usado, mas não recebeu "
+            "valor antes deste ponto (não está no escopo global nem no escopo embutido).")
+        expect(cartao.locator(".producao")).to_have_text("IDENTIFICADOR_NAO_DEFINIDO")
+        expect(cartao).to_contain_text("já tenha recebido valor")  # a regra explicada
+        expect(cartao.locator(".diagnostico-sugestao")).to_contain_text("Você quis dizer 'total'?")
+        expect(cartao).to_contain_text("NameError")
+        expect(cartao).to_contain_text("IDENTIFICADOR (nó")
+        self.assertNotIn("Traceback", self.resultado.inner_text())
+        # O trecho aparece sublinhado no código do painel semântico.
+        expect(self.pagina.locator("#sem-codigo .trecho-erro-semantico")).to_have_text("totl")
+
+    def test_aviso_semantico_tem_selo_proprio_e_nao_e_erro(self):
+        self.pagina.select_option("#exemplo", "avisos-semanticos")
+        self.analisar_e_esperar("semantico_avisos")
+        avisos = self.pagina.locator("#lista-avisos-semanticos li")
+        expect(avisos).to_have_count(3)
+        expect(avisos.first.locator(".selo-erro")).to_have_text("Aviso semântico")
+        expect(self.pagina.locator("#lista-avisos-semanticos")).to_contain_text("LACO_POSSIVELMENTE_INFINITO")
+        expect(self.pagina.locator("#lista-erros-semanticos")).to_have_count(0)
+
+    def test_tres_tipos_de_erro_sao_distinguidos_por_texto_icone_e_cor(self):
+        selos = {}
+        for codigo, estado, seletor in [
+            ("x = 1 $ 2\n", "lexico_erros", "#lista-erros .selo-erro"),
+            ("x = 1 +\n", "sintatico_erros", "#lista-erros-sintaticos .selo-erro"),
+            ("print(y)\n", "semantico_erros", "#lista-erros-semanticos .selo-erro"),
+        ]:
+            self.preencher(codigo)
+            self.analisar_e_esperar(estado)
+            selo = self.pagina.locator(seletor).first
+            selos[estado] = (
+                selo.inner_text(),
+                selo.evaluate("e => getComputedStyle(e, '::before').content"),
+                selo.evaluate("e => getComputedStyle(e).backgroundColor"),
+            )
+        self.assertEqual([s[0] for s in selos.values()], ["Erro léxico", "Erro sintático", "Erro semântico"])
+        self.assertEqual(len({s[1] for s in selos.values()}), 3, "ícones diferentes")
+        self.assertEqual(len({s[2] for s in selos.values()}), 3, "cores diferentes")
+
+    def test_erro_sintatico_nao_executa_a_semantica_e_explica(self):
+        self.preencher("total = x +\n")
+        self.analisar_e_esperar("sintatico_erros")
+        motivo = self.pagina.locator("#semantico-motivo")
+        expect(motivo).to_be_visible()
+        expect(motivo).to_contain_text("não foi executada porque o código tem 1 erro sintático")
+        expect(self.pagina.locator("#semantico-conteudo")).to_be_hidden()
+        expect(self.pagina.locator("#lista-erros-semanticos")).to_have_count(0)
+
+    def test_erro_lexico_nao_executa_a_semantica(self):
+        self.preencher("x = 1 $ y\n")
+        self.analisar_e_esperar("lexico_erros")
+        expect(self.pagina.locator("#semantico-motivo")).to_contain_text("erros léxicos")
+        expect(self.pagina.locator("#sintatico-motivo")).to_be_visible()
+
+    def test_selecionar_simbolo_destaca_declaracao_e_usos(self):
+        self.preencher("x = 1\nx = x + 2\nprint(x)\n")
+        self.analisar_e_esperar("analise_ok")
+        self.pagina.locator('#tabela-simbolos button', has_text="x").click()
+        codigo = self.pagina.locator("#sem-codigo")
+        expect(codigo.locator(".trecho-declaracao")).to_have_count(1)
+        expect(codigo.locator(".trecho-atribuicao")).to_have_count(1)
+        expect(codigo.locator(".trecho-uso")).to_have_count(2)
+        detalhes = self.pagina.locator("#simbolo-detalhes")
+        expect(detalhes).to_contain_text("Atribuições (2)")
+        expect(detalhes).to_contain_text("Usos (2)")
+        expect(self.pagina.locator('tr[data-simbolo="x"]')).to_have_class(re.compile("selecionado"))
+        # Clicar em um uso seleciona o nome no editor.
+        detalhes.get_by_role("button", name="linha 3, col. 7").click()
+        selecao = self.codigo.evaluate("e => e.value.slice(e.selectionStart, e.selectionEnd)")
+        self.assertEqual(selecao, "x")
+
+    def test_mostrar_no_codigo_e_ver_no_na_ast(self):
+        self.preencher(PROGRAMA_SEMANTICO)
+        self.analisar_e_esperar("semantico_erros")
+        cartao = self.pagina.locator("#lista-erros-semanticos li")
+        cartao.get_by_role("button", name=re.compile("Mostrar no código")).click()
+        selecao = self.codigo.evaluate("e => e.value.slice(e.selectionStart, e.selectionEnd)")
+        self.assertEqual(selecao, "totl")
+        expect(self.pagina.locator("#sem-descricao")).to_contain_text("IDENTIFICADOR_NAO_DEFINIDO")
+        cartao.get_by_role("button", name="Ver nó na AST").click()
+        selecionado = self.pagina.locator('#arvore [aria-selected="true"]')
+        expect(selecionado).to_have_attribute("data-tipo", "IDENTIFICADOR")
+        detalhes = self.pagina.locator("#no-detalhes")
+        expect(detalhes).to_contain_text("linha 3, colunas 7–10")
+        expect(detalhes).to_contain_text("IDENTIFICADOR_NAO_DEFINIDO")   # diagnóstico do nó
+
+    def test_no_da_ast_mostra_o_tipo_calculado(self):
+        self.preencher("r = 10 + 2.5 * 2\n")
+        self.analisar_e_esperar("analise_ok")
+        self.pagina.locator('#arvore [data-tipo="ADICAO"] > .no-linha').click()
+        expect(self.pagina.locator("#no-detalhes .no-tipo-semantico")).to_have_text("float")
+
+    def test_posicoes_da_tabela_de_simbolos_coincidem_com_tokens_e_ast(self):
+        self.preencher("a = 1\nif a > 0:\n    bb = a * 2\nelse:\n    bb = 0\nprint(bb)\n")
+        self.analisar_e_esperar("analise_ok")
+        resposta = self.pagina.evaluate(
+            "async () => (await fetch('/api/analisar', {method: 'POST', headers: {'Content-Type': 'application/json'},"
+            " body: JSON.stringify({codigo: document.querySelector('#codigo').value})})).json()")
+        tokens = {(t["linha"], t["coluna"]): t for t in resposta["tokens"]}
+        for s in resposta["semantico"]["tabelaSimbolos"]:
+            if s["escopo"] != "global":
+                continue
+            linha_tabela = self.pagina.locator(f'.escopo-global tr[data-simbolo="{s["nome"]}"]')
+            expect(linha_tabela).to_contain_text(f'linha {s["linha"]}, coluna {s["coluna"]}')
+            self.assertEqual(tokens[(s["linha"], s["coluna"])]["lexema"], s["nome"])
+            # O nó da declaração na árvore tem a mesma posição.
+            self.pagina.locator(f'.escopo-global tr[data-simbolo="{s["nome"]}"] button').click()
+            self.pagina.get_by_role("button", name="Ver declaração na AST").click()
+            expect(self.pagina.locator("#no-detalhes")).to_contain_text(
+                f'linha {s["linha"]}, colunas {s["coluna"]}–{s["coluna"] + len(s["nome"]) - 1}'
+                if len(s["nome"]) > 1 else f'linha {s["linha"]}, coluna {s["coluna"]}')
+
+    def test_passo_a_passo_semantico_mostra_a_tabela_em_cada_passo(self):
+        self.preencher("x = 1\ny = x + 1\n")
+        self.analisar_e_esperar("analise_ok")
+        self.pagina.locator("#sem-inicio").click()
+        expect(self.pagina.locator("#sem-contador")).to_contain_text("Passo 1 de")
+        expect(self.pagina.locator("#sem-descricao")).to_contain_text("raiz da AST")
+        expect(self.pagina.locator("#sem-tabela-passo")).to_contain_text("escopo global vazio")
+        for _ in range(4):
+            self.pagina.locator("#sem-proximo").click()
+        expect(self.pagina.locator("#sem-tabela-passo li")).to_have_count(1)
+        self.pagina.locator("#sem-reprodutor").press("End")
+        expect(self.pagina.locator("#sem-tabela-passo li")).to_have_count(2)
+        expect(self.pagina.locator("#sem-descricao")).to_contain_text("Fim da análise semântica")
+
+    def test_editar_codigo_marca_a_semantica_como_desatualizada(self):
+        self.preencher("x = 1\n")
+        self.analisar_e_esperar("analise_ok")
+        self.codigo.press("End")
+        self.pagina.keyboard.type(" ")
+        expect(self.pagina.locator("#aviso-desatualizado-sem")).to_be_visible()
+
+    def test_limpar_esconde_a_semantica(self):
+        self.preencher("x = 1\n")
+        self.analisar_e_esperar("analise_ok")
+        self.pagina.locator("#limpar").click()
+        expect(self.painel()).to_be_hidden()
+
+    def test_entrada_grande_nao_quebra_a_tabela(self):
+        self.preencher("".join(f"v{i} = {i}\n" for i in range(300)) + "print(v1 + nada)\n")
+        self.analisar_e_esperar("semantico_erros")
+        expect(self.pagina.locator('.escopo-global tbody tr')).to_have_count(300)
+        expect(self.pagina.locator("#lista-erros-semanticos li")).to_have_count(1)
+
+    def test_html_no_codigo_aparece_como_texto_na_tabela(self):
+        self.preencher('x = "<b>oi</b>"\nprint(x)\n')
+        self.analisar_e_esperar("analise_ok")
+        expect(self.pagina.locator("#sem-codigo b")).to_have_count(0)
+        expect(self.pagina.locator("#sem-codigo")).to_contain_text("<b>oi</b>")
+
+    def test_explicacao_sobre_analise_semantica(self):
+        self.preencher("x = 1\n")
+        self.analisar_e_esperar("analise_ok")
+        explicacao = self.pagina.locator("#explicacao-semantica")
+        explicacao.locator("summary").click()
+        expect(explicacao).to_contain_text("tabela de símbolos")
+        expect(explicacao).to_contain_text("blocos de if e while não criam escopo")
+
+
+class TestSemanticaCelular(BaseInterface):
+    def test_tabela_de_simbolos_no_celular_sem_rolagem_horizontal(self):
+        contexto = _navegador.new_context(viewport={"width": 360, "height": 780}, has_touch=True, is_mobile=True)
+        pagina = contexto.new_page()
+        try:
+            pagina.goto(BASE_URL + "/")
+            pagina.select_option("#exemplo", "erros-semanticos")
+            pagina.locator("#analisar").tap()
+            expect(pagina.locator("#resultado")).to_have_attribute("data-estado", "semantico_erros")
+            pagina.locator('#tabela-simbolos button', has_text="idade").tap()
+            expect(pagina.locator("#simbolo-detalhes")).to_contain_text("idade")
+            self.assertLessEqual(pagina.evaluate("document.documentElement.scrollWidth"), 360)
+        finally:
+            contexto.close()
+
+
+class TestAssistenteIASemantico(BaseInterface):
+    simular = TestAssistenteIA.simular  # mesmo Ollama simulado da Etapa 4
+
+    def test_entender_erro_com_ia_semantico(self):
+        self.simular()
+        self.preencher("print(y)\nz = 1 / 0\n")
+        self.analisar_e_esperar("semantico_erros")
+        self.pagina.locator("#lista-avisos-semanticos").get_by_role("button", name="Entender com IA").click()
+        expect(self.pagina.locator(".ia-alvo")).to_contain_text("Aviso semântico na linha 2")
+        expect(self.pagina.locator("#ia-resposta")).to_be_visible()
+        # Avisos vêm depois dos erros na referência enviada ao backend.
+        self.assertEqual(self.pedidos_ia[0], {"codigo": "print(y)\nz = 1 / 0\n", "tipo": "erro_semantico", "referencia": 1})
+
+    def test_explicar_simbolo_com_ia_semantico(self):
+        self.simular()
+        self.preencher("x = 1\nprint(x)\n")
+        self.analisar_e_esperar("analise_ok")
+        self.pagina.locator('#tabela-simbolos button', has_text="x").click()
+        self.pagina.locator("#explicar-simbolo").click()
+        expect(self.pagina.locator(".ia-alvo")).to_contain_text("Símbolo x")
+        self.assertEqual(self.pedidos_ia[0]["tipo"], "simbolo")
+        self.assertEqual(self.pedidos_ia[0]["referencia"], "x")
 
 
 class TestApiPeloMesmoEndereco(unittest.TestCase):
