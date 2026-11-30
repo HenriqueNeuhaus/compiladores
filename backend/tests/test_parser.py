@@ -152,7 +152,8 @@ class TestConstrucoesValidas(unittest.TestCase):
             with self.subTest(exemplo=ident):
                 if ident == "erros-lexicos":
                     self.assertFalse(sintatico["executado"])
-                elif ident.startswith("erro"):
+                elif ident.startswith("erro") and ident != "erros-semanticos":
+                    # Etapa 5: o exemplo "erros-semanticos" é sintaticamente válido.
                     self.assertFalse(sintatico["sucesso"])
                 else:
                     self.assertTrue(sintatico["sucesso"], sintatico["erros"])

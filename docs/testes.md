@@ -2,6 +2,77 @@
 
 Registro das execuções de teste do projeto, em ordem cronológica. Cada etapa traz o que foi testado, os comandos usados, os resultados, as falhas encontradas e o que ainda falta.
 
+## Etapa 5 — Análise semântica (30/11/2026)
+
+**Ambiente das execuções:** Linux, Python 3.13, Starlette 1.7.0, Node.js 22, Playwright com Chromium, servidor local `tests/e2e/servidor_local.py` (frontend + backend real, sem Ollama). **A execução no Docker não foi feita neste ambiente** (o daemon do Docker não estava disponível); ela fica pendente e deve ser registrada abaixo após rodar `scripts\testar.ps1` no Windows.
+
+As regras foram implementadas e testadas uma de cada vez, na ordem sugerida pelo enunciado: declaração antes do uso → tipos em atribuições e expressões → condições → escopos e caminhos (if/while) → chamadas de função → avisos. A cada regra, todas as suítes anteriores foram executadas de novo.
+
+### Execuções por funcionalidade
+
+| # | Funcionalidade | Tipo | Comando | Resultado |
+| --- | --- | --- | --- | --- |
+| 1 | Cada uma das 19 regras com casos positivos (não dispara em código correto) e negativos (dispara na violação), posição, mensagem, sugestão e exceção | Unitário | `cd backend && python -m unittest tests.test_semantico -v` | Aprovado |
+| 2 | Tabela de símbolos: atributos do contrato, escopos embutido e global, ordem, usos e atribuições, sombreamento, blocos sem escopo, nome não definido fora da tabela, tipos anotados nos nós | Unitário | idem | Aprovado |
+| 3 | Fluxo: if/elif/else (definida em todos os ramos × em alguns), while (ponto fixo, uso antes da atribuição no corpo, laços aninhados), tipos diferentes por caminho | Unitário | idem | Aprovado |
+| 4 | Sem cascata: mesmo nome não definido agrupado em um diagnóstico; nenhum erro de tipo derivado de nome inexistente ou de expressão com erro | Unitário | idem | Aprovado |
+| 5 | Casos de borda: sem instruções, só atribuições, só expressões, fim no meio (erro sintático), erro léxico, 400 variáveis, limite de 100 diagnósticos | Unitário | idem | Aprovado |
+| 6 | Coerência: campos de todo diagnóstico, rótulo e posição no início da mensagem, catálogo completo testado, diagnóstico → nó existente da AST com a mesma posição, símbolo → nó `alvo` → token | Unitário | idem | Aprovado |
+| 7 | **Oráculo de execução:** 11 programas de referência e 300 programas aleatórios sem desvios (semente 2026) executados pelo Python: a exceção e a linha previstas coincidem com as reais; 300 programas com if/else e while (semente 5): quando nada é previsto, a execução não lança exceção | Diferencial | idem | Aprovado (repetido com outras 11 sementes: 3 300 programas sem divergência) |
+| 8 | Endpoint: objeto `semantico` e seus campos, código válido com tokens/AST/tabela, erro semântico com tabela parcial, não execução com erro sintático e com erro léxico, avisos × sucesso, campos das Etapas 3 e 4, entrada vazia, falha interna como 500 genérico, entrada no limite, log visível sem o código, versão 0.5.0 | Endpoints | `python -m unittest tests.test_api -v` | 48 aprovados (35 anteriores sem mudança, 1 atualizado de propósito, + 12 novos) |
+| 9 | Assistente: contexto de erro semântico (regra, tabela, nó) e de símbolo; aviso indexado depois dos erros; pedidos inválidos | Endpoints | `python -m unittest tests.test_ia -v` | 24 aprovados (21 anteriores + 3 novos) |
+| 10 | Casos documentados CT-01 a CT-53 (CT-34 a CT-38 deixaram de ser "previstos") | Casos | `python -m unittest tests.test_casos_de_teste -v` e `python scripts/relatorio_casos.py` | 5 testes, nenhum ignorado; 53 de 53 casos aprovados |
+| 11 | Frontend: preparação da tabela, diagnósticos, selos, ocorrências, estados do resultado | Unitário (frontend) | `cd frontend && node --test "tests/unit/*.test.js"` | 93 aprovados (74 anteriores, 9 gerados pelos 3 exemplos novos, + 10 novos) |
+| 12 | Interface: tabela para código válido, cartão do erro, aviso, distinção dos três tipos de erro (texto, ícone `::before` e cor), não execução, seleção de símbolo, Mostrar no código, Ver nó na AST, tipo no nó, posições tabela ↔ tokens ↔ AST, passo a passo, desatualizado, limpar, entrada grande, HTML como texto, explicação, celular, IA simulada | Interface | `BASE_URL=http://localhost:8090 python -m unittest tests.e2e.test_interface -v` | 96 aprovados (77 anteriores, 5 atualizados de propósito, + 19 novos) |
+| 13 | Sensibilidade dos testes | Mutação manual | junção dos ramos sempre "definida" | 3 testes reprovados (+ subtestes do oráculo); restaurado |
+| 14 | Idem | Mutação manual | laço sem ponto fixo | 4 testes reprovados; restaurado |
+| 15 | Idem | Mutação manual | `"a" - "b"` aceito como texto | **0 reprovados**: o mutante sobreviveu. Criado `test_texto_menos_texto`; com ele, 1 reprovado; restaurado |
+| 16 | Cobertura de linhas | Cobertura | `python scripts/cobertura.py` | 97,8% do backend sem `demo_ia.py`; `semantico.py` 98,2% |
+
+### Testes que mudaram de propósito (regressão)
+
+O scanner e o parser **não foram alterados**; as suítes `test_scanner` (58) e `test_parser` (72) continuam com o mesmo resultado. Mudaram, por decisão documentada, só testes que verificavam algo que a Etapa 5 alterou de propósito:
+
+| Teste | Antes | Agora | Motivo |
+| --- | --- | --- | --- |
+| `test_api.test_codigo_valido_retorna_200_e_contrato` | conjunto de chaves sem `semantico`; mensagem só léxica + sintática | chave `semantico`; a mesma mensagem seguida do resumo semântico | Contrato ampliado, como na Etapa 4 com `lexico`/`sintatico` |
+| `test_casos_de_teste` (ids, categorias, `test_casos_semanticos`) | status `previsto_etapa5`, categoria "erro semântico (previsto)", teste ignorado | todos `implementado`, categoria "erro semântico", teste executado | Os casos previstos passaram a ser verificados |
+| `test_parser.test_exemplos_da_interface_sao_validos_exceto_os_de_erro` | todo exemplo com id começando em `erro` devia ter erro sintático | o exemplo `erros-semanticos` é sintaticamente válido e fica fora dessa regra | Novo exemplo |
+| `test_ia` (instrução de sistema) | — | o texto "Não invente tokens, nós ou erros" foi mantido de propósito; a regra 7, que dizia que a semântica não existia, foi trocada | A frase verificada pelo teste não mudou |
+| e2e `test_fase_de_tokens_disponivel_e_arvore_em_breve` | "Árvore sintática" atual, "Semântica" em breve | "Semântica" atual; todas disponíveis | Fase concluída |
+| e2e `test_envio_valido_mostra_a_resposta_do_backend` | mensagem léxica + sintática | mais o resumo semântico | Contrato |
+| e2e `test_cada_categoria_recebe_sua_cor` e `test_operadores_compostos_sem_ligaduras` | estado `analise_ok` | estado `semantico_erros` | Os programas usam variáveis sem atribuição (`nota`, `a`, `b`); o objeto do teste (cores léxicas, ligaduras) não mudou e continua verificado |
+| e2e `test_cada_exemplo_tem_o_resultado_lexico_esperado` | 7 exemplos | 10 exemplos, com os estados dos 3 novos | Novos exemplos |
+| e2e `test_erro_sintatico_com_encontrado_esperado_regra_e_localizacao` | selo "Erro sintático" | igual | Para não mudar o texto do selo, o ícone de cada fase foi posto no CSS (`::before`), e não no texto |
+
+### Execução final de regressão
+
+| Comando | Resultado |
+| --- | --- |
+| `cd backend && python -m unittest discover -s tests -t . -v` | **336 testes, todos aprovados, nenhum ignorado** (antes: 212, 1 ignorado) |
+| `cd frontend && node --test "tests/unit/*.test.js"` | **93 aprovados** |
+| `BASE_URL=http://localhost:8090 python -m unittest tests.e2e.test_interface -v` | **96 aprovados** |
+| `python scripts/casos_de_teste.py --checar` | documento atualizado |
+| `python scripts/relatorio_casos.py` | 53 de 53 casos aprovados (100%), nenhum parcial |
+| `docker compose up --build -d --wait` e `scripts\testar.ps1` | **pendente** (sem Docker neste ambiente) |
+
+### Falhas encontradas e correções
+
+| # | Falha | Como apareceu | Correção |
+| --- | --- | --- | --- |
+| 1 | Oráculo: `str(b) % 1.5` aceito, mas o Python lança `TypeError` (formatação de texto sem marcador) | 1 de 300 programas aleatórios | Limitação documentada (formatação com `%` não é verificada); o gerador não usa mais texto à esquerda de `%` |
+| 2 | Oráculo com desvios: nome não definido repetido em outra linha não aparecia como previsto | 8 programas com `print(a, b, c)` depois de `c` não definido em um ramo | Não era erro do analisador: os usos repetidos ficam em `outras_ocorrencias` (sem cascata). O oráculo passou a considerar essas ocorrências |
+| 3 | Mutante `"a" - "b"` sobreviveu | Verificação por mutação | Novo teste com `-`, `/` e `*` entre textos |
+| 4 | Sugestão de nome parecido trazia `bool` para `totl` | Inspeção das mensagens | Distância máxima 1 para nomes de até 4 letras |
+| 5 | Chamada de função inexistente com argumento inexistente acusava primeiro o argumento | Revisão (no Python o nome da função é avaliado antes) | Ordem de visita igual à do Python |
+| 6 | Cartão do erro repetia a sugestão (na mensagem e em "Como corrigir") | Captura de tela | O cartão mostra o problema no parágrafo e a sugestão só em "Como corrigir"; `mensagem` completa continua na API |
+| 7 | Logs do backend poluíam a saída dos testes | Execução da suíte | `tests/__init__.py` define o nível WARNING; o backend respeita um nível já definido |
+
+### Pendências
+
+- Validar no Docker (Windows): `docker compose up --build -d --wait`, `scripts\testar.ps1`, fluxo completo na interface (tokens → AST → tabela de símbolos e diagnósticos) e registrar aqui, com capturas em `docs/validacao/`.
+- `scripts\testar-ia.ps1` com o modelo real para os novos tipos `erro_semantico` e `simbolo`.
+
 ## Tarefa 5 — Testes funcionais para a avaliação (30/11/2026)
 
 **Ambiente:** Linux, Python 3.13, Node.js 22, Playwright com Chromium (servidor local `tests/e2e/servidor_local.py`).

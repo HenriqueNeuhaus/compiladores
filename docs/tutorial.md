@@ -1,6 +1,6 @@
 # Tutorial: sua primeira análise léxica
 
-Este roteiro leva cerca de 20 minutos e mostra como usar o Visualizador para entender o que fazem o **scanner** (analisador léxico) e o **parser** (analisador sintático). Antes de começar, suba a aplicação (`docker compose up --build -d --wait`) e abra **http://localhost:8080**.
+Este roteiro leva cerca de 20 minutos e mostra como usar o Visualizador para entender o que fazem o **scanner** (analisador léxico), o **parser** (analisador sintático) e o **analisador semântico** (seções 12 e 13). Antes de começar, suba a aplicação (`docker compose up --build -d --wait`) e abra **http://localhost:8080**.
 
 ![Tela inicial com o tutorial "Como usar"](interface/tela-inicial.png)
 
@@ -120,4 +120,33 @@ Escolha **Erros sintáticos (vários)**. O parser encontra quatro erros diferent
 
 Se o assistente estiver disponível (o selo no painel **Assistente de IA** fica verde), selecione um nó e clique em **Explicar este nó com IA**, ou clique em **Entender erro com IA** em um erro sintático. Também é possível escolher uma das perguntas sugeridas. A resposta é gerada pelo Llama 3.2 a partir dos resultados reais do compilador, mas **pode conter erros**: confira sempre com a árvore e as mensagens do parser.
 
-A gramática completa está em [`gramatica.md`](gramatica.md).
+Na Etapa 5 o assistente também explica **erros semânticos** (botão **Entender com IA** no cartão) e **símbolos** (botão **Explicar este símbolo com IA**).
+
+## 12. Leia a tabela de símbolos (Etapa 5)
+
+1. Escolha o exemplo **Tabela de símbolos e escopos** e clique em **Analisar código**.
+2. Desça até **Análise semântica e tabela de símbolos**. Há duas tabelas: o **escopo embutido** (funções que o Python já traz: `len` e `print`) e o **escopo global** (as variáveis do programa, na ordem em que são criadas).
+3. Repare que `situacao` foi declarada na linha 6, **dentro do if**, mas é usada na linha 10, fora dele. Em C ou Java isso seria erro; em Python, blocos não criam escopo. Como ela recebe valor no `if` **e** no `else`, existe em todos os caminhos.
+4. Clique em `situacao`: no código ao lado, a declaração fica em verde forte, a outra atribuição em verde e o uso em azul. Clique em **Ver declaração na AST** e veja o nó `IDENTIFICADOR` com papel `alvo`.
+5. No **passo a passo do analisador semântico**, volte ao início (**⏮**) e avance: a lista "Escopo global neste passo" cresce a cada atribuição, e no `if` o analisador junta os dois ramos.
+
+![Tabela de símbolos com situacao selecionada](interface/semantica-tabela.png)
+
+> **Para pensar:** apague o `else` e as duas linhas seguintes e analise de novo. Por que `situacao` passa a ter um aviso?
+
+## 13. Provoque erros semânticos
+
+Escolha **Erros semânticos (vários)**. A sintaxe está correta (não há erro léxico nem sintático), mas o programa não faz sentido. Cada cartão traz o selo **⊘ Erro semântico** ou **⚠ Aviso semântico**, a regra violada explicada, **Como corrigir** e qual exceção o Python lançaria se a linha fosse executada. Corrija o código usando só os cartões até não restar erro.
+
+| Escreva | O que observar |
+| --- | --- |
+| `print(totl)` depois de `total = 1` | nome não definido; sugestão "Você quis dizer 'total'?" |
+| `idade = input()` e `if idade >= 18:` | `input()` devolve texto: comparar com número é erro |
+| `m = "Idade: " + 5` | texto + número; sugestão `str(5)` |
+| `n = len(42)` | argumento de tipo errado |
+| `i = 0` e `while i < 10:` com só `print(i)` no corpo | aviso de laço que nunca termina |
+| `len = 5` e depois `len("abc")` | a variável esconde a função embutida |
+
+Compare os três selos: **✕ Erro léxico** (`x = 1 $ 2`), **⌁ Erro sintático** (`x = 1 +`) e **⊘ Erro semântico** (`print(y)`). Com erro léxico ou sintático, o painel semântico explica por que a análise semântica não foi executada.
+
+O que cada regra verifica, e o que fica fora, está em [`semantica.md`](semantica.md). A gramática completa está em [`gramatica.md`](gramatica.md).

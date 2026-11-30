@@ -165,6 +165,21 @@ Legenda: ✓ presente com evidência; ✗ ausente com evidência; NI não inform
 
 A proposta completa, com o método de avaliação, está em [`materiais-e-metodos.md`](materiais-e-metodos.md).
 
+## 7. Atualização da Etapa 5 — análise semântica e novidade
+
+Na Etapa 5 a proposta passou a ter análise semântica e tabela de símbolos. Comparando com o quadro da seção 6:
+
+| # | Trabalho | Semântica | Tab. símbolos | Regra violada explicada | Sugestão de correção | Exceção prevista na execução | Tabela ligada ao código e à árvore |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 3 | Borela et al. (2025) | NI | ✓ | NI | NI | NI | NI |
+| 4 | Golemanov e Golemanova (2020), LP_Tools | ✓ | ✓ | NI | NI | NI | NI |
+| 10 | Ortin et al. (2022), estudo | ✓ | NI | N/A | N/A | N/A | N/A |
+| 9 | Leinonen et al. (2023), estudo | N/A | N/A | ✓ (gerada por IA) | ✓ (gerada por IA) | parte do próprio erro de execução | N/A |
+| demais | trabalhos 1, 2, 5, 6, 7, 8 | ✗ ou NI | ✗ ou NI | — | — | — | — |
+| — | **Proposta (v0.5.0)** | ✓ | ✓ | ✓ | ✓ | ✓ (validada por execução) | ✓ |
+
+**Novidade registrada (sem afirmar mais do que foi demonstrado):** dois trabalhos da amostra têm tabela de símbolos e um tem análise semântica, então esses recursos sozinhos **não** são novidade. O que nenhum dos dez artigos informa é a combinação implementada na Etapa 5: cada diagnóstico semântico (1) explica a regra violada em linguagem acessível, (2) sugere a correção e (3) diz qual exceção o Python lançaria, previsão validada automaticamente executando 600 programas no próprio Python; e (4) a tabela de símbolos é navegável e ligada ao código, à AST e ao passo a passo do analisador. "NI" significa que o artigo não informa, não que a ferramenta não tenha o recurso. Leinonen et al. (2023) explicam erros **de execução** depois que o programa falha; a proposta antecipa esses erros na análise semântica, antes da execução, sem modelo de linguagem (a IA é opcional e separada). Se o recurso cumpre o papel didático será medido pela pergunta D9 do questionário ([`plano-de-avaliacao.md`](plano-de-avaliacao.md)).
+
 ---
 
 ## Referências

@@ -1,6 +1,6 @@
 # 3 Materiais e Métodos
 
-> Texto da seção **Materiais e Métodos** do artigo, versão da Tarefa 4 (proposta, fluxograma e plano de avaliação). Descreve o software na versão 0.4.0 e o método planejado para avaliá-lo. Partes ainda não implementadas estão marcadas como **pendente (Etapa 5)** ou **planejado**. Voltar ao [README](../README.md).
+> Texto da seção **Materiais e Métodos** do artigo, atualizado na Etapa 5 (análise semântica). Descreve o software na versão 0.5.0 e o método para avaliá-lo. Partes ainda não feitas estão marcadas como **pendente** ou **planejado**. Voltar ao [README](../README.md).
 >
 > Documentos relacionados: [casos de teste](casos-de-teste.md) · [plano de avaliação e formulário](plano-de-avaliacao.md) · [gramática](gramatica.md) · [registro de testes](testes.md) · [revisão de literatura](revisao-literatura.md).
 
@@ -50,7 +50,7 @@ argumentos      = expressao { "," expressao } ;
 | Erros sintáticos com `encontrado`, `esperado`, regra violada e produção; recuperação com vários erros | Implementado (Etapa 4) |
 | Assistente de IA (Ollama + Llama 3.2) que explica um nó, token ou erro a partir dos resultados do compilador, com aviso de que pode errar | Implementado, opcional (Etapa 4) |
 | Uso por teclado, toque e telas a partir de 360 px | Implementado e testado (Etapas 2 a 4) |
-| Análise semântica e tabela de símbolos (declaração antes do uso, compatibilidade de tipos, funções conhecidas) | **Pendente (Etapa 5)** |
+| Análise semântica e tabela de símbolos: nome usado antes de receber valor, funções conhecidas (aridade e tipos dos argumentos), compatibilidade de tipos em operações e comparações, variáveis definidas só em alguns caminhos, avisos de código suspeito (19 regras; [`semantica.md`](semantica.md)) | Implementado (Etapa 5) |
 | Geração de código | Fora do escopo |
 
 ## 3.2 Materiais e tecnologias
@@ -100,15 +100,16 @@ O conjunto completo de **45 casos de teste** (CT-01 a CT-45), com entrada, resul
 
 ![Figura 1 — Diagrama de componentes](figuras/arquitetura.png)
 
-*Figura 1 — Componentes do sistema. Tracejado: pendente (análise semântica) ou opcional (assistente de IA). Fonte: [`figuras/arquitetura.mmd`](figuras/arquitetura.mmd).*
+*Figura 1 — Componentes do sistema. Tracejado: opcional (assistente de IA). Fonte: [`figuras/arquitetura.mmd`](figuras/arquitetura.mmd).*
 
-O sistema é uma aplicação web em três serviços do Docker Compose (Figura 1). O navegador recebe a interface do Nginx, que também repassa as chamadas `/api` ao backend. No backend, a requisição passa por validação, scanner e parser, nessa ordem; o resultado de cada fase é devolvido completo, para que a interface possa mostrar cada fase separadamente. O módulo de IA não participa da análise: só é chamado quando o estudante pede uma explicação, e então reanalisa o código e envia ao Ollama apenas os resultados do compilador.
+O sistema é uma aplicação web em três serviços do Docker Compose (Figura 1). O navegador recebe a interface do Nginx, que também repassa as chamadas `/api` ao backend. No backend, a requisição passa por validação, scanner, parser e analisador semântico, nessa ordem; o resultado de cada fase é devolvido completo, para que a interface possa mostrar cada fase separadamente. O módulo de IA não participa da análise: só é chamado quando o estudante pede uma explicação, e então reanalisa o código e envia ao Ollama apenas os resultados do compilador.
 
 **Contrato de comunicação.** `POST /api/analisar` recebe `{"codigo": "<texto>"}` e devolve um JSON com:
 
 - os campos da Etapa 3, mantidos por compatibilidade: `recebido`, `mensagem`, `estatisticas`, `sucesso`, `tokens`, `erros`, `avisos`, `comentarios`, `contagem`, `passos`;
 - `lexico`: `sucesso`, `mensagem`, `tokens`, `erros`, `avisos`;
-- `sintatico`: `executado`, `sucesso`, `ast`, `derivacao`, `erros`, `contagem_nos`, `passos`, `passos_truncados`, `gramatica` e, quando o parser não é executado, `motivo`.
+- `sintatico`: `executado`, `sucesso`, `ast`, `derivacao`, `erros`, `contagem_nos`, `passos`, `passos_truncados`, `gramatica` e, quando o parser não é executado, `motivo`;
+- `semantico` (Etapa 5): `executado`, `sucesso`, `mensagem`, `tabelaSimbolos`, `escopos`, `erros`, `avisos`, `tipos` (tipo de cada nó), `passos`, `passos_truncados`, `regras`, `embutidas` e, quando não é executada, `motivo`. Cada diagnóstico semântico tem `tipo` (`ERRO_SEMANTICO` ou `AVISO_SEMANTICO`), `regra`, posição, `no_id` (nó da AST), `explicacao`, `sugestao`, `excecao_python` e `mensagem`.
 
 Cada nó da AST tem `id`, `tipo`, `regra`, `papel`, posição inicial e final, `atributos`, `passo` e `filhos`. Cada erro sintático tem `codigo`, posição, `encontrado`, `esperado`, `regra`, `producao` e `mensagem`, por exemplo:
 
@@ -129,21 +130,22 @@ Entradas inválidas recebem 400 (vazia ou só espaços), 413 (acima de 20 000 ca
 4. **Recuperação de erros** por inserção (`:` ausente) e modo pânico até o fim da linha, com no máximo 50 erros, para mostrar vários erros sem cascata.
 5. **Limites explícitos** (20 000 caracteres, 20 000 passos, 200 regras abertas) para que nenhuma entrada trave a interface; ao atingi-los, a resposta informa o limite.
 6. **Assistente de IA ancorado nos resultados do compilador.** Leinonen et al. (2023) mostram que explicações de mensagens de erro geradas por modelos de linguagem são em geral compreensíveis, mas corretas em menos da metade dos casos, e recomendam cautela e supervisão. Por isso o modelo recebe só dados reais (nó, produção, trecho do código, erro com `esperado` e `regra`), com temperatura baixa (0,2), e toda resposta traz o aviso de que o resultado oficial é o do scanner e do parser.
-7. **Oráculos da biblioteca padrão.** Os módulos `tokenize` e `ast` do Python servem de referência independente para validar tokens e árvores.
+7. **Oráculos da biblioteca padrão.** Os módulos `tokenize` e `ast` do Python servem de referência independente para validar tokens e árvores; na Etapa 5, a **execução real** dos programas pelo Python valida a análise semântica (a exceção prevista deve ser a lançada).
+8. **Análise semântica em uma passada sobre a AST, com fluxo de dados.** O subconjunto é de Python: atribuir é declarar e blocos não criam escopo. Por isso a tabela tem dois escopos (embutido e global), e o analisador acompanha se cada variável está definida em todos os caminhos ou só em alguns, com ponto fixo nos laços. Com erro léxico ou sintático, a análise semântica não é executada (mesmo princípio da decisão 3).
 
-**Limitações da arquitetura.** Execução local com Docker, que exige instalação e cerca de 4 GB de imagens; não há versão hospedada para uso em sala. O assistente roda no processador e pode levar de alguns segundos a alguns minutos (100 a 125 s por explicação na validação de 18/11/2026, sem placa de vídeo). Sem análise semântica, programas como `print(y)` sem atribuição a `y` são aceitos. A árvore é exibida como lista hierárquica navegável, não como desenho de nós e arestas.
+**Limitações da arquitetura.** Execução local com Docker, que exige instalação e cerca de 4 GB de imagens; não há versão hospedada para uso em sala. O assistente roda no processador e pode levar de alguns segundos a alguns minutos (100 a 125 s por explicação na validação de 18/11/2026, sem placa de vídeo). A análise semântica não calcula valores (divisão por uma variável igual a zero não é detectada) e só verifica funções embutidas, porque o subconjunto não tem `def`. A árvore é exibida como lista hierárquica navegável, não como desenho de nós e arestas.
 
 ## 3.4 Fluxo de processamento
 
 ![Figura 2 — Fluxograma do sistema](figuras/fluxograma.png)
 
-*Figura 2 — Fluxograma do processamento de um programa. Contorno contínuo: implementado. Cinza tracejado: pendente (Etapa 5). Tracejado sem fundo: opcional. Fundo avermelhado: pontos de retorno de erro. Fonte: [`figuras/fluxograma.mmd`](figuras/fluxograma.mmd).*
+*Figura 2 — Fluxograma do processamento de um programa (Etapa 5: todos os blocos implementados). Tracejado sem fundo: opcional. Fundo avermelhado: pontos de retorno de erro. Fonte: [`figuras/fluxograma.mmd`](figuras/fluxograma.mmd).*
 
 A Figura 2 mostra o caminho de um programa desde a entrada até a apresentação. A entrada é validada duas vezes: no navegador, para evitar requisições inúteis, e no backend, que não confia no cliente. Os dois retornos de validação voltam ao editor.
 
 A análise léxica sempre é executada. Na primeira decisão, **se houver erro léxico**, o parser não é executado e o retorno de erro léxico traz os tokens válidos e os erros com linha e coluna. Esse é um ponto de retorno separado do sintático, para que o estudante saiba em qual fase o problema está. **Sem erro léxico**, o parser constrói a AST e a árvore de derivação. Se encontrar erro sintático, tenta se recuperar e continua; o retorno de erro sintático traz todos os erros, com o que foi encontrado, o que era esperado e a regra violada, e a AST nula.
 
-Os três blocos cinza tracejados (análise semântica, tabela de símbolos e o retorno de erro semântico) são a **Etapa 5, ainda não implementada**. Hoje o resultado sem erros segue diretamente para a apresentação (seta "hoje"). O assistente de IA é opcional e só é acionado a pedido do estudante, depois da análise.
+**Sem erro sintático**, a AST segue para a análise semântica, que a percorre na ordem de execução, monta a tabela de símbolos e verifica as regras. O terceiro ponto de retorno é o de erro semântico, que traz a regra violada, a explicação, a sugestão, a exceção que o Python lançaria, o nó da AST e a tabela de símbolos parcial. Com erro léxico ou sintático, a análise semântica não é executada e a resposta informa o motivo. O assistente de IA é opcional e só é acionado a pedido do estudante, depois da análise.
 
 ## 3.5 Casos de teste
 
@@ -154,8 +156,9 @@ Os casos de teste foram definidos por categoria, antes da avaliação, e estão 
 | Válidos | CT-01 a CT-13 | 13 | precedência, associatividade, parênteses, unário, chamadas, `if/elif/else`, três níveis de bloco, só comentários, última linha sem quebra |
 | Erros léxicos | CT-14 a CT-21 | 8 | `$`, identificador com acento, string sem fechar, `//`, parêntese não fechado, recuo inconsistente, tabulação |
 | Erros sintáticos | CT-22 a CT-33 | 12 | operando ausente, `:` ausente, `else` sem `if`, `5 = x`, operadores seguidos, comparação encadeada, bloco sem recuo, `=` na condição, `for`, fim antes do bloco, vários erros |
-| Erros semânticos previstos | CT-34 a CT-38 | 5 | variável sem atribuição, função não definida, `"a" - 1`, variável definida em um só ramo, divisão por zero literal — **pendente (Etapa 5)** |
-| Casos de borda | CT-39 a CT-45 | 7 | entrada vazia, só espaços, acima de 20 000 caracteres, 25 e 300 parênteses aninhados, 55 erros, 1 500 linhas |
+| Erros semânticos | CT-34 a CT-38, CT-47 a CT-51 | 10 | variável sem atribuição, função não definida, `"a" - 1`, variável definida em um só ramo, divisão por zero literal, tipo e número de argumentos, `input()` comparado com número, função sombreada, laço sem atualização, tipos diferentes por ramo |
+| Válido com tabela de símbolos | CT-46 | 1 | tipos e escopo de quatro símbolos |
+| Casos de borda | CT-39 a CT-45, CT-52, CT-53 | 9 | entrada vazia, só espaços, acima de 20 000 caracteres, 25 e 300 parênteses aninhados, 55 erros, 1 500 linhas; erro sintático e erro léxico: análise semântica não executada |
 
 Modelo de cada caso:
 
@@ -164,10 +167,10 @@ Modelo de cada caso:
 | CT-02 | válido | `r = 2 + 3 * 4` | AST `ATRIBUICAO(r, ADICAO(2, MULTIPLICACAO(3, 4)))` | léxica, sintática |
 | CT-15 | erro léxico | `preço = 10` | erro `identificador_com_caractere_nao_ascii`; parser não executado | léxica |
 | CT-23 | erro sintático | `if x > 5` sem `:` | erro `dois_pontos_ausente` na linha 2, regra `condicional`, sem cascata | léxica, sintática |
-| CT-34 | erro semântico (previsto) | `print(y)` | Etapa 5: `y` não definida. Hoje: aceito pelas análises léxica e sintática | léxica, sintática, semântica |
+| CT-34 | erro semântico | `print(y)` | `IDENTIFICADOR_NAO_DEFINIDO` na linha 1, coluna 7; tabela só com `print` | léxica, sintática, semântica |
 | CT-43 | caso de borda | 300 parênteses aninhados | erro controlado `aninhamento_excessivo`, sem HTTP 500 | léxica, sintática |
 
-Nos casos semânticos, o teste confere hoje que o programa passa pelas análises léxica e sintática, condição para a análise semântica ser executada; a verificação semântica fica registrada como teste ignorado até a Etapa 5.
+Nos casos semânticos, o teste confere se a análise foi executada, o sucesso, as regras violadas em ordem, a posição do primeiro diagnóstico, os símbolos e seus tipos.
 
 ## 3.6 Método de avaliação
 
@@ -182,22 +185,22 @@ A avaliação responde a quatro perguntas, que não se somam: (1) o software pro
 | C3. Diagnóstico de erros | Cada erro tem linha, coluna, encontrado, esperado, regra e mensagem compreensível sem detalhes internos | Testes automáticos dos campos; inspeção das mensagens por dois avaliadores; CT-14 a CT-33 | Compreensibilidade e explicação do erro (LEINONEN et al., 2023); diagnósticos em Graciano Junior et al. (2022) |
 | C4. Recuperação | Vários erros relatados, sem erros em cascata | CT-21, CT-23, CT-33, CT-44 | Requisito do projeto |
 | C5. Robustez | Entradas vazias, grandes ou profundas não travam nem geram HTTP 500 | CT-11 a CT-13, CT-39 a CT-45 | Requisito do projeto |
-| C6. Análise semântica | Erros semânticos e tabela de símbolos | CT-34 a CT-38 — **pendente (Etapa 5)** | Etapa 5 |
+| C6. Análise semântica | Erros e avisos semânticos corretos, com regra, explicação e sugestão; tabela de símbolos correta | 109 testes unitários; oráculo de execução pelo Python (600 programas); CT-34 a CT-38, CT-46 a CT-53 | Tabela de símbolos e semântica em Golemanov e Golemanova (2020) e Borela et al. (2025); explicação do erro (LEINONEN et al., 2023) |
 | C7. Consistência entre visualizações | Tokens consumidos pelo parser iguais aos da tabela; posições da árvore iguais às do código; passo a passo coerente | Testes de interface (Playwright) | Ligação entre visualização e código (DEL VADO VÍRSEDA, 2023; BORELA et al., 2025) |
 | C8. Reprodutibilidade | O ambiente sobe e todos os testes passam em máquina limpa | `scripts/testar.ps1` no Windows com Docker; registro em `testes.md` | Requisito da disciplina |
 | C9. Qualidade das explicações da IA | Explicações compreensíveis, corretas, sem conteúdo desnecessário, com correção correta | Sete aspectos de Leinonen et al. (2023), dois avaliadores, concordância (kappa de Cohen) | Leinonen et al. (2023) |
 | C10. Usabilidade percebida | Facilidade de uso, intuitividade, clareza | Formulário, bloco B (Likert 1–5) | Facilidade e intuitividade (ORTIN et al., 2022); questionário de aceitação (BORELA et al., 2025) |
 | C11. Utilidade percebida para aprender | Tokens, árvore, erros e passo a passo ajudam a entender as análises | Formulário, bloco C | Utilidade para entender ASTs e parsing (AALVIK; JÄRVI, 2019); Sangal et al. (2018) |
-| C12. Percepção dos diferenciais | AST e derivação lado a lado, passo a passo do parser, regra violada, separação léxico × sintático, IA, Python, celular | Formulário, bloco D | Diferencial delimitado (seção 5 da Tarefa 4) |
+| C12. Percepção dos diferenciais | AST e derivação lado a lado, passo a passo do parser, regra violada, separação léxico × sintático × semântico, explicação da regra semântica com sugestão e exceção (novidade da Etapa 5, D9), tabela de símbolos, IA, Python, celular | Formulário, bloco D | Diferencial delimitado (seção 5 da Tarefa 4) |
 
 ### Testes automatizados
 
-| Suíte | Ferramenta | Comando | Situação em 18/11/2026 |
+| Suíte | Ferramenta | Comando | Situação em 30/11/2026 (servidor local) |
 | --- | --- | --- | --- |
-| Backend: validação, API, scanner, parser, IA (Ollama simulado) | `unittest` | `docker compose --profile testes run --rm testes-backend` | 207 aprovados |
-| Casos documentados CT-01 a CT-45 | `unittest` | `... testes-backend python -m unittest tests.test_casos_de_teste -v` | 4 testes aprovados (40 casos), 1 ignorado (semântica, Etapa 5) |
-| Frontend (unitários) | `node --test` | `docker compose --profile testes run --rm testes-frontend` | 74 aprovados |
-| Interface ponta a ponta | Playwright + Chromium | `docker compose --profile testes run --rm testes-e2e` | 77 aprovados |
+| Backend: validação, API, scanner, parser, semântica, IA (Ollama simulado) | `unittest` | `docker compose --profile testes run --rm testes-backend` | 331 aprovados |
+| Casos documentados CT-01 a CT-53 | `unittest` | `... testes-backend python -m unittest tests.test_casos_de_teste -v` | 5 testes aprovados (53 casos), nenhum ignorado |
+| Frontend (unitários) | `node --test` | `docker compose --profile testes run --rm testes-frontend` | 93 aprovados |
+| Interface ponta a ponta | Playwright + Chromium | `docker compose --profile testes run --rm testes-e2e` | 96 aprovados |
 | Tudo, com build e healthcheck | PowerShell / shell | `scripts\testar.ps1` ou `scripts/testar.sh` | aprovado |
 | Assistente com o modelo real | PowerShell | `scripts\testar-ia.ps1` | 5 de 5 |
 
@@ -235,4 +238,4 @@ Seguindo Leinonen et al. (2023): para os 7 exemplos e os erros dos casos CT-14 a
 - **A avaliação técnica verifica correção em relação à especificação**, não a adequação didática das mensagens; esta depende do julgamento dos avaliadores (C3, C9).
 - **O assistente de IA é não determinístico**; a avaliação descreve o comportamento observado na amostra, não garante o de outras perguntas.
 - **Navegadores e dispositivos.** Os testes automatizados usam só o Chromium; os demais navegadores e o celular real dependem dos testes manuais.
-- **A análise semântica não está implementada**; os critérios e casos correspondentes (C6, CT-34 a CT-38) serão avaliados na Etapa 5.
+- **A análise semântica é conservadora** e foi validada contra a execução real só em programas gerados automaticamente; a adequação didática das explicações semânticas depende da avaliação por pares (D9 a D11).

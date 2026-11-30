@@ -1,7 +1,7 @@
-%% Diagrama de componentes (Tarefa 4). Tracejado: pendente (Etapa 5) ou opcional.
+%% Diagrama de componentes (Etapa 5). Tracejado: opcional.
 flowchart TB
     subgraph NAV["Navegador do estudante — computador ou celular"]
-      UI["Interface — HTML, CSS, JS (módulos ES, sem build)<br/>editor · 7 exemplos · tabela de tokens · árvore AST/derivação ·<br/>passo a passo · lista de erros · painel do assistente"]
+      UI["Interface — HTML, CSS, JS (módulos ES, sem build)<br/>editor · 10 exemplos · tabela de tokens · árvore AST/derivação ·<br/>tabela de símbolos · passo a passo · erros por fase · painel do assistente"]
       CLI["api.js — cliente HTTP: valida a entrada antes de enviar"]
       UI --- CLI
     end
@@ -10,8 +10,8 @@ flowchart TB
       NG["frontend — Nginx 1.27 · porta 8080 publicada<br/>arquivos estáticos + proxy de /api"]
       subgraph BE["backend — Python 3.12 · Starlette 1.6 · Uvicorn 0.53 · porta 8000 interna"]
         VAL["validacao.py<br/>JSON, vazio, limite"] --> SC["scanner.py<br/>análise léxica"] --> PA["parser.py<br/>análise sintática + AST"]
-        PA -.-> SE["semântica + tabela de símbolos<br/>Etapa 5 — pendente"]
-        PA --> IA["ia.py — contexto montado<br/>com os resultados reais"]
+        PA --> SE["semantico.py<br/>análise semântica + tabela de símbolos"]
+        SE --> IA["ia.py — contexto montado<br/>com os resultados reais"]
       end
       NG -->|"/api/*"| VAL
       IA -.->|"POST /api/chat"| OL["ollama — Llama 3.2 3B<br/>porta 11434 interna · volume ollama_data"]
@@ -22,7 +22,5 @@ flowchart TB
       T3["testes-e2e — Playwright + Chromium"]
     end
     T3 -.->|"http://frontend"| NG
-    classDef pendente fill:#eeeeee,stroke:#777,stroke-dasharray:6 4,color:#444
     classDef opcional stroke-dasharray:4 3
-    class SE pendente
     class OL,IA opcional

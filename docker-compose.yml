@@ -14,6 +14,8 @@ services:
     environment:
       - OLLAMA_BASE_URL=http://ollama:11434
       - OLLAMA_MODELO=llama3.2
+      # Logs visíveis (Etapa 5): INFO = uma linha por análise; DEBUG = também as regras violadas.
+      - LOG_NIVEL=INFO
     depends_on:
       ollama:
         condition: service_started

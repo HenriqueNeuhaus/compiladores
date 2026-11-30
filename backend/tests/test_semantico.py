@@ -224,6 +224,12 @@ class TestOperandosIncompativeis(BaseSemantica):
         e = self.assertErro('idade = 20\nm = "Idade: " + idade\n', "TIPOS_INCOMPATIVEIS", 2, 5)
         self.assertIn("str(idade)", e["sugestao"])
 
+    def test_texto_menos_texto(self):
+        # Achado da verificação por mutação: só '+' junta textos.
+        for op in ("-", "/", "*"):
+            with self.subTest(op=op):
+                self.assertErro(f'x = "a" {op} "b"\n', "TIPOS_INCOMPATIVEIS")
+
     def test_texto_vezes_real(self):
         self.assertErro('x = "ab" * 2.0\n', "TIPOS_INCOMPATIVEIS")
 

@@ -1,4 +1,4 @@
-# Plano de avaliação e formulário (Tarefa 4)
+# Plano de avaliação e formulário (Tarefa 4, ampliado na Etapa 5)
 
 > Detalha a seção 3.6 de [`materiais-e-metodos.md`](materiais-e-metodos.md#36-método-de-avaliação). Situação: aplicado de 25 a 27/11/2026 (10 respostas). O método final, a justificativa e os resultados estão no [protocolo de avaliação](protocolo-de-avaliacao.md) e no [relatório](avaliacao/relatorio.md). Voltar ao [README](../README.md).
 
@@ -30,6 +30,7 @@
 | T3 | Carregue "Erros sintáticos (vários)" e corrija o código usando apenas as mensagens de erro, até a análise terminar sem erros. | Diagnóstico e recuperação |
 | T4 | Carregue "Erros léxicos". Por que não aparece árvore sintática? | Separação entre erro léxico e sintático |
 | T5 (opcional) | Selecione um nó da AST e peça ao assistente de IA uma explicação. | Assistente de IA |
+| T6 (Etapa 5) | Carregue "Erros semânticos (vários)" e corrija o código usando só os cartões de erro (regra, sugestão), até não restar erro semântico. Depois, selecione `situacao` na tabela de símbolos. | Diagnóstico semântico e tabela de símbolos (D9 a D11) |
 
 ## 4. Formulário (Google Forms)
 
@@ -76,6 +77,9 @@
 - D6. (Se usou) As explicações do assistente de IA foram corretas e úteis.
 - D7. (Se usou) Ficou claro que as explicações da IA podem conter erros e que o resultado oficial é o do compilador.
 - D8. Analisar um subconjunto de Python, linguagem que já conheço, facilitou o entendimento.
+- D9. (Etapa 5, novidade) A explicação da regra semântica violada, com a sugestão de correção e a exceção que o Python lançaria, ajudou você a entender o erro.
+- D10. (Etapa 5) A tabela de símbolos, com a declaração e os usos destacados no código, ajudou a entender escopo e tipos.
+- D11. (Etapa 5) A diferença entre erro léxico, sintático e semântico ficou clara na interface.
 
 ### Bloco E — Respostas objetivas e abertas
 
