@@ -238,4 +238,4 @@ Seguindo Leinonen et al. (2023): para os 7 exemplos e os erros dos casos CT-14 a
 - **A avaliação técnica verifica correção em relação à especificação**, não a adequação didática das mensagens; esta depende do julgamento dos avaliadores (C3, C9).
 - **O assistente de IA é não determinístico**; a avaliação descreve o comportamento observado na amostra, não garante o de outras perguntas.
 - **Navegadores e dispositivos.** Os testes automatizados usam só o Chromium; os demais navegadores e o celular real dependem dos testes manuais.
-- **A análise semântica é conservadora** e foi validada contra a execução real só em programas gerados automaticamente; a adequação didática das explicações semânticas depende da avaliação por pares (D9 a D11).
+- **A análise semântica é conservadora** e foi validada contra a execução real só em programas gerados automaticamente; a adequação didática das explicações semânticas depende da avaliação por pares (pergunta D9, aplicada na rodada da Etapa 7).
