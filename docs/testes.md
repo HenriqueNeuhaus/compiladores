@@ -4,7 +4,7 @@ Registro das execuções de teste do projeto, em ordem cronológica. Cada etapa 
 
 ## Etapa 5 — Análise semântica (30/11/2026)
 
-**Ambiente das execuções:** Linux, Python 3.13, Starlette 1.7.0, Node.js 22, Playwright com Chromium, servidor local `tests/e2e/servidor_local.py` (frontend + backend real, sem Ollama). **A execução no Docker não foi feita neste ambiente** (o daemon do Docker não estava disponível); ela fica pendente e deve ser registrada abaixo após rodar `scripts\testar.ps1` no Windows.
+**Ambiente das execuções:** Linux, Python 3.13, Starlette 1.7.0, Node.js 22, Playwright com Chromium, servidor local `tests/e2e/servidor_local.py` (frontend + backend real, sem Ollama). Depois, as mesmas suítes foram executadas no **Docker (Windows)** com `scripts\testar.ps1`, todas aprovadas (ver "Execução final de regressão" e a captura 17).
 
 As regras foram implementadas e testadas uma de cada vez, na ordem sugerida pelo enunciado: declaração antes do uso → tipos em atribuições e expressões → condições → escopos e caminhos (if/while) → chamadas de função → avisos. A cada regra, todas as suítes anteriores foram executadas de novo.
 
@@ -54,7 +54,8 @@ O scanner e o parser **não foram alterados**; as suítes `test_scanner` (58) e 
 | `BASE_URL=http://localhost:8090 python -m unittest tests.e2e.test_interface -v` | **96 aprovados** |
 | `python scripts/casos_de_teste.py --checar` | documento atualizado |
 | `python scripts/relatorio_casos.py` | 53 de 53 casos aprovados (100%), nenhum parcial |
-| `docker compose up --build -d --wait` e `scripts\testar.ps1` | **pendente** (sem Docker neste ambiente) |
+| `docker compose up --build -d --wait` | aplicação no ar no Windows; fluxo verificado manualmente (seção seguinte) |
+| `scripts\testar.ps1` (Docker, Windows, 30/11/2026) | **4 de 4 etapas OK**: implantação (build + healthcheck), backend, frontend e interface (Playwright: 96 testes, 101,6 s). Captura: [`17-etapa5-testes-docker.png`](validacao/17-etapa5-testes-docker.png) |
 
 ### Falhas encontradas e correções
 
@@ -68,9 +69,21 @@ O scanner e o parser **não foram alterados**; as suítes `test_scanner` (58) e 
 | 6 | Cartão do erro repetia a sugestão (na mensagem e em "Como corrigir") | Captura de tela | O cartão mostra o problema no parágrafo e a sugestão só em "Como corrigir"; `mensagem` completa continua na API |
 | 7 | Logs do backend poluíam a saída dos testes | Execução da suíte | `tests/__init__.py` define o nível WARNING; o backend respeita um nível já definido |
 
+### Validação manual no Docker (Windows, 30/11/2026)
+
+Aplicação no ar com `docker compose up` no Windows, aberta no Chrome em http://localhost:8080. Fluxo completo verificado com os exemplos da interface:
+
+| Verificação | Resultado | Captura |
+| --- | --- | --- |
+| Cabeçalho com as quatro fases disponíveis; `GET /api/health` com `status: ok` | Aprovado | — |
+| Exemplo "Tabela de símbolos e escopos": 52 tokens, AST com 31 nós, análise semântica sem erros, 5 variáveis | Aprovado | [`13-etapa5-resultado-docker.jpg`](validacao/13-etapa5-resultado-docker.jpg) |
+| Tabela de símbolos por escopo (len e print no embutido; nome, nota, faltas, situacao, tamanho no global, com tipos e posições); `situacao` selecionada destaca declaração, nova atribuição e uso no código | Aprovado | [`14-etapa5-tabela-simbolos-docker.jpg`](validacao/14-etapa5-tabela-simbolos-docker.jpg) |
+| Exemplo "Erros semânticos (vários)": estado `semantico_erros`, 4 cartões com selo "Erro semântico", regra violada, como corrigir, exceção do Python e nó da AST | Aprovado | [`15-etapa5-erros-semanticos-docker.jpg`](validacao/15-etapa5-erros-semanticos-docker.jpg) |
+| Exemplo "Erro sintático": AST não construída e painel semântico explicando que a análise semântica não foi executada | Aprovado | [`16-etapa5-semantica-nao-executada-docker.jpg`](validacao/16-etapa5-semantica-nao-executada-docker.jpg) |
+| Assistente de IA com o selo "Disponível (modelo llama3.2)" | Aprovado (as explicações não foram geradas nesta verificação) | [`16-etapa5-semantica-nao-executada-docker.jpg`](validacao/16-etapa5-semantica-nao-executada-docker.jpg) |
+
 ### Pendências
 
-- Validar no Docker (Windows): `docker compose up --build -d --wait`, `scripts\testar.ps1`, fluxo completo na interface (tokens → AST → tabela de símbolos e diagnósticos) e registrar aqui, com capturas em `docs/validacao/`.
 - `scripts\testar-ia.ps1` com o modelo real para os novos tipos `erro_semantico` e `simbolo`.
 
 ## Tarefa 5 — Testes funcionais para a avaliação (30/11/2026)

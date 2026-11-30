@@ -610,7 +610,8 @@ BASE_URL=http://localhost:8090 python -m unittest tests.e2e.test_interface -v
 | 18/11/2026 | Etapa 4 — Linux, Python 3.13, Node 22, servidor local | 207 de 207 | 74 de 74 | 77 de 77 | não executada nesse ambiente |
 | 18/11/2026 | Etapa 4 — Windows, Docker (`scripts/testar.ps1`) | aprovado | aprovado | 77 de 77 | aprovada (build + healthcheck, com `ollama`) |
 | 18/11/2026 | Etapa 4 — Windows, Docker (`scripts/testar-ia.ps1`, após a correção da etapa 5) | — | — | — | 5 de 5: modelo instalado, volume persistente, 4 explicações do Llama 3.2, aplicação funcionando sem o Ollama |
-| 30/11/2026 | Etapa 5 — Linux, Python 3.13, Node 22, servidor local | 336 de 336 (nenhum ignorado) | 93 de 93 | 96 de 96 | **pendente**: não executada nesse ambiente (sem Docker em execução); rodar `scripts/testar.ps1` |
+| 30/11/2026 | Etapa 5 — Linux, Python 3.13, Node 22, servidor local | 336 de 336 (nenhum ignorado) | 93 de 93 | 96 de 96 | |
+| 30/11/2026 | Etapa 5 — Windows, Docker (`scripts/testar.ps1`) | aprovado | aprovado | 96 de 96 | 4 de 4 etapas OK (implantação, backend, frontend, interface); interface verificada também manualmente; capturas 13 a 17 em `docs/validacao/` |
 
 Evidências da execução no Docker — Etapa 2: [testes](docs/validacao/04-etapa2-testes-docker.png) e [interface](docs/validacao/05-etapa2-interface-docker.png); Etapa 3: [testes](docs/validacao/06-etapa3-testes-docker.png), [interface](docs/validacao/07-etapa3-interface-docker.png), [erros léxicos](docs/validacao/08-etapa3-erros-lexicos-docker.png) e [passo a passo](docs/validacao/09-etapa3-passo-a-passo-docker.png).
 
@@ -638,7 +639,7 @@ O registro completo, com os comandos, as falhas encontradas e as correções, es
 | 2 | Interface web, entrada de código, exemplos, comunicação, validações e testes automatizados | Concluída; validada no Docker (Windows) em 15/10/2026 |
 | 3 | Analisador léxico do subconjunto, tabela de tokens, código colorido, erros léxicos e passo a passo com `INDENT`/`DEDENT` | Concluída; validada no Docker (Windows) em 27/10/2026 |
 | 4 | Gramática EBNF, parser descendente recursivo, AST e árvore de derivação, construção passo a passo, erros sintáticos didáticos com recuperação; diferencial: assistente de IA com Ollama e Llama 3.2 | Concluída (0.4.0); validada no Docker (Windows) em 18/11/2026 |
-| 5 | Análise semântica: tabela de símbolos por escopo, 19 regras (8 erros, 11 avisos) com explicação, sugestão e exceção do Python, passo a passo, diagnósticos ligados à AST, logs visíveis | Esta versão (0.5.0); testes aprovados no servidor local em 30/11/2026; validação no Docker pendente |
+| 5 | Análise semântica: tabela de símbolos por escopo, 19 regras (8 erros, 11 avisos) com explicação, sugestão e exceção do Python, passo a passo, diagnósticos ligados à AST, logs visíveis | Esta versão (0.5.0); validada no Docker (Windows) em 30/11/2026 |
 | 6 | Representação semântica e experiência didática (árvore anotada, relações entre identificadores e tipos) | Prevista |
 
 ## 14. Analisador léxico (Etapa 3)
