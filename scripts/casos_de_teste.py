@@ -17,12 +17,12 @@ RAIZ = Path(__file__).resolve().parent.parent
 FONTE = RAIZ / "backend" / "tests" / "casos_de_teste.json"
 DESTINO = RAIZ / "docs" / "casos-de-teste.md"
 
-ORDEM = ["válido", "erro léxico", "erro sintático", "erro semântico (previsto)", "caso de borda"]
+ORDEM = ["válido", "erro léxico", "erro sintático", "erro semântico", "caso de borda"]
 TITULOS = {
     "válido": "Programas válidos",
     "erro léxico": "Erros léxicos",
     "erro sintático": "Erros sintáticos",
-    "erro semântico (previsto)": "Erros semânticos previstos (Etapa 5, ainda não implementados)",
+    "erro semântico": "Erros e avisos semânticos (Etapa 5)",
     "caso de borda": "Casos de borda",
 }
 
@@ -49,26 +49,27 @@ def gerar() -> str:
     dados = json.loads(FONTE.read_text(encoding="utf-8"))
     casos = dados["casos"]
     total = len(casos)
-    previstos = sum(c["status"] != "implementado" for c in casos)
+    semanticos = sum("semantico_executado" in c["esperado"] for c in casos)
     partes = [
-        "# Casos de teste (Etapa 4 / Tarefa 4)",
+        "# Casos de teste (Etapas 4 e 5)",
         "",
         "> Arquivo gerado por `scripts/casos_de_teste.py` a partir de "
         "[`backend/tests/casos_de_teste.json`](../backend/tests/casos_de_teste.json). "
         "Não edite à mão: altere o JSON e gere de novo. Voltar ao [README](../README.md).",
         "",
-        f"São **{total} casos**: {total - previstos} verificam comportamento já implementado e "
-        f"{previstos} descrevem erros semânticos previstos para a Etapa 5. Todos são executados por "
-        "`backend/tests/test_casos_de_teste.py`:",
+        f"São **{total} casos**, todos implementados; {semanticos} deles também verificam a análise "
+        "semântica (Etapa 5). Todos são executados por `backend/tests/test_casos_de_teste.py`:",
         "",
         "```bash",
         "docker compose --profile testes run --rm testes-backend \\",
         "  python -m unittest tests.test_casos_de_teste -v",
         "```",
         "",
-        "Nos casos semânticos previstos, o teste confere hoje apenas que o programa passa pelas análises "
-        "léxica e sintática (condição para a análise semântica ser executada); a verificação semântica "
-        "aparece como teste ignorado até a Etapa 5.",
+        "Os casos CT-34 a CT-38 eram, na Etapa 4, erros semânticos *previstos*; na Etapa 5 passaram a ser "
+        "verificados: regras violadas, posição, símbolos da tabela e tipos. Os casos CT-46 a CT-53 foram "
+        "acrescentados na Etapa 5. Os programas válidos CT-01 a CT-13 verificam só as análises léxica e "
+        "sintática: vários usam variáveis sem atribuição (por exemplo, `-x % 3`), o que a análise "
+        "semântica aponta, como esperado.",
         "",
         "Os critérios C1–C12 estão em [`materiais-e-metodos.md`](materiais-e-metodos.md#36-método-de-avaliação). "
         "Nas entradas, `→` representa uma tabulação.",

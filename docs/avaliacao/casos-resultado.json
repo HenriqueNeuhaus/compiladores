@@ -1,7 +1,7 @@
 {
   "válido": {
-    "aprovados": 13,
-    "total": 13,
+    "aprovados": 14,
+    "total": 14,
     "parciais": 0
   },
   "erro léxico": {
@@ -14,14 +14,14 @@
     "total": 12,
     "parciais": 0
   },
-  "erro semântico (previsto)": {
-    "aprovados": 0,
-    "total": 5,
-    "parciais": 5
+  "erro semântico": {
+    "aprovados": 10,
+    "total": 10,
+    "parciais": 0
   },
   "caso de borda": {
-    "aprovados": 7,
-    "total": 7,
+    "aprovados": 9,
+    "total": 9,
     "parciais": 0
   }
 }

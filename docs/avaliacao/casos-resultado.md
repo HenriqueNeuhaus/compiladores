@@ -2,15 +2,15 @@
 
 > Gerado por `scripts/relatorio_casos.py` em 30/11/2026, Python 3.13.18 (Linux). Casos em [`casos-de-teste.md`](../casos-de-teste.md).
 
-**40 de 40 casos executáveis aprovados (100%)**; 5 casos semânticos previstos verificados só na parte léxica e sintática.
+**53 de 53 casos executáveis aprovados (100%)**. Desde a Etapa 5 não há casos parciais: os erros semânticos antes previstos são verificados.
 
-| Categoria | Casos | Aprovados | Parciais (Etapa 5) | Taxa de aprovação |
+| Categoria | Casos | Aprovados | Parciais | Taxa de aprovação |
 | --- | --- | --- | --- | --- |
-| válido | 13 | 13 | 0 | 100% |
+| válido | 14 | 14 | 0 | 100% |
 | erro léxico | 8 | 8 | 0 | 100% |
 | erro sintático | 12 | 12 | 0 | 100% |
-| erro semântico (previsto) | 5 | 0 | 5 | — |
-| caso de borda | 7 | 7 | 0 | 100% |
+| erro semântico | 10 | 10 | 0 | 100% |
+| caso de borda | 9 | 9 | 0 | 100% |
 
 | Caso | Categoria | Descrição | Resultado obtido | Situação |
 | --- | --- | --- | --- | --- |
@@ -47,11 +47,11 @@
 | CT-31 | erro sintático | Construção fora do subconjunto (for) | 14 tokens, sem erro léxico; 1 erro(s) sintático(s): palavra_fora_do_subconjunto | aprovado |
 | CT-32 | erro sintático | Fim do código antes do bloco | 7 tokens, sem erro léxico; 1 erro(s) sintático(s): fim_inesperado | aprovado |
 | CT-33 | erro sintático | Vários erros com recuperação (exemplo da interface) | 34 tokens, sem erro léxico; 4 erro(s) sintático(s): atribuicao_invalida, condicao_ausente, dois_pontos_ausente, operando_ausente | aprovado |
-| CT-34 | erro semântico (previsto) | Variável usada sem atribuição | 6 tokens, sem erro léxico; AST com 3 nós | parcial (sem semântica) |
-| CT-35 | erro semântico (previsto) | Chamada de função não definida | 8 tokens, sem erro léxico; AST com 4 nós | parcial (sem semântica) |
-| CT-36 | erro semântico (previsto) | Tipos incompatíveis em operação | 7 tokens, sem erro léxico; AST com 6 nós | parcial (sem semântica) |
-| CT-37 | erro semântico (previsto) | Variável definida em apenas um ramo | 18 tokens, sem erro léxico; AST com 11 nós | parcial (sem semântica) |
-| CT-38 | erro semântico (previsto) | Divisão por zero literal | 7 tokens, sem erro léxico; AST com 6 nós | parcial (sem semântica) |
+| CT-34 | erro semântico | Variável usada sem atribuição | 6 tokens, sem erro léxico; AST com 3 nós; semântica: 1 erro(s) IDENTIFICADOR_NAO_DEFINIDO, 0 aviso(s), 1 símbolo(s) | aprovado |
+| CT-35 | erro semântico | Chamada de função não definida | 8 tokens, sem erro léxico; AST com 4 nós; semântica: 1 erro(s) FUNCAO_NAO_DEFINIDA, 0 aviso(s), 0 símbolo(s) | aprovado |
+| CT-36 | erro semântico | Tipos incompatíveis em operação | 7 tokens, sem erro léxico; AST com 6 nós; semântica: 1 erro(s) TIPOS_INCOMPATIVEIS, 0 aviso(s), 1 símbolo(s) | aprovado |
+| CT-37 | erro semântico | Variável definida em apenas um ramo | 18 tokens, sem erro léxico; AST com 11 nós; semântica: 1 erro(s) IDENTIFICADOR_NAO_DEFINIDO, 1 aviso(s) VARIAVEL_POSSIVELMENTE_NAO_DEFINIDA, 2 símbolo(s) | aprovado |
+| CT-38 | erro semântico | Divisão por zero literal | 7 tokens, sem erro léxico; AST com 6 nós; semântica: 0 erro(s), 1 aviso(s) DIVISAO_POR_ZERO, 1 símbolo(s) | aprovado |
 | CT-39 | caso de borda | Entrada vazia (API) | HTTP 400, entrada_vazia | aprovado |
 | CT-40 | caso de borda | Entrada só com espaços e quebras (API) | HTTP 400, entrada_em_branco | aprovado |
 | CT-41 | caso de borda | Entrada acima de 20 000 caracteres (API) | HTTP 413, entrada_muito_grande | aprovado |
@@ -59,3 +59,11 @@
 | CT-43 | caso de borda | Aninhamento excessivo (300 parênteses) | 605 tokens, sem erro léxico; 1 erro(s) sintático(s): aninhamento_excessivo | aprovado |
 | CT-44 | caso de borda | Mais de 50 erros sintáticos | 276 tokens, sem erro léxico; 50 erro(s) sintático(s): operando_ausente | aprovado |
 | CT-45 | caso de borda | Programa longo (1 500 linhas) | 9001 tokens, sem erro léxico; AST com 7501 nós; passos truncados no limite | aprovado |
+| CT-46 | válido | Programa semanticamente válido (tabela de símbolos) | 37 tokens, sem erro léxico; AST com 22 nós; semântica: 0 erro(s), 0 aviso(s), 4 símbolo(s) | aprovado |
+| CT-47 | erro semântico | Argumento de tipo incompatível e número errado de argumentos | 14 tokens, sem erro léxico; AST com 8 nós; semântica: 2 erro(s) TIPO_DE_ARGUMENTO, NUMERO_DE_ARGUMENTOS, 0 aviso(s), 4 símbolo(s) | aprovado |
+| CT-48 | erro semântico | Comparação de texto com número (input) | 21 tokens, sem erro léxico; AST com 12 nós; semântica: 1 erro(s) COMPARACAO_INCOMPATIVEL, 0 aviso(s), 3 símbolo(s) | aprovado |
+| CT-49 | erro semântico | Função embutida sombreada por variável | 10 tokens, sem erro léxico; AST com 6 nós; semântica: 1 erro(s) NAO_E_FUNCAO, 1 aviso(s) SOMBREAMENTO_DE_FUNCAO_EMBUTIDA, 1 símbolo(s) | aprovado |
+| CT-50 | erro semântico | Laço que nunca termina (contador esquecido) | 18 tokens, sem erro léxico; AST com 11 nós; semântica: 0 erro(s), 1 aviso(s) LACO_POSSIVELMENTE_INFINITO, 2 símbolo(s) | aprovado |
+| CT-51 | erro semântico | Tipos diferentes em cada ramo do if | 32 tokens, sem erro léxico; AST com 21 nós; semântica: 0 erro(s), 1 aviso(s) TIPOS_POSSIVELMENTE_INCOMPATIVEIS, 3 símbolo(s) | aprovado |
+| CT-52 | caso de borda | Erro sintático: análise semântica não executada | 11 tokens, sem erro léxico; 1 erro(s) sintático(s): operando_ausente; semântica não executada | aprovado |
+| CT-53 | caso de borda | Erro léxico: nem sintática nem semântica executadas | 1 erro(s) léxico(s): caractere_nao_reconhecido; parser não executado; semântica não executada | aprovado |
