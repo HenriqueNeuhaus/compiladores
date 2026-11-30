@@ -30,7 +30,7 @@
 | T3 | Carregue "Erros sintáticos (vários)" e corrija o código usando apenas as mensagens de erro, até a análise terminar sem erros. | Diagnóstico e recuperação |
 | T4 | Carregue "Erros léxicos". Por que não aparece árvore sintática? | Separação entre erro léxico e sintático |
 | T5 (opcional) | Selecione um nó da AST e peça ao assistente de IA uma explicação. | Assistente de IA |
-| T6 (Etapa 5) | Carregue "Erros semânticos (vários)" e corrija o código usando só os cartões de erro (regra, sugestão), até não restar erro semântico. Depois, selecione `situacao` na tabela de símbolos. | Diagnóstico semântico e tabela de símbolos (D9; aplicada na Etapa 7) |
+| T6 (Etapa 5) | Carregue "Erros semânticos (vários)" e corrija o código usando só os cartões de erro (regra, sugestão), até não restar erro semântico. Depois, selecione `situacao` na tabela de símbolos. | Diagnóstico semântico e tabela de símbolos (D9, no formulário desde 30/11/2026) |
 
 ## 4. Formulário (Google Forms)
 
@@ -79,7 +79,7 @@
 - D8. Analisar um subconjunto de Python, linguagem que já conheço, facilitou o entendimento.
 - D9. (Etapa 5, novidade) A explicação da regra semântica violada, com a sugestão de correção e a exceção que o Python lançaria, ajudou você a entender o erro.
 
-> A D9 é a pergunta exigida pela Etapa 5 (novidade). Ela entra no formulário na rodada de avaliação da Etapa 7: a avaliação por pares da Tarefa 5 já foi aplicada, e acrescentá-la ao mesmo formulário deixaria sem resposta quem já respondeu.
+> A D9 é a pergunta exigida pela Etapa 5 (novidade). Foi acrescentada ao formulário em 30/11/2026, na seção "Diferenciais do software", logo depois da D8, no mesmo formato (múltipla escolha de 1 a 5 e "Não usei / não se aplica"), com a instrução de usar o exemplo "Erros semânticos (vários)" antes de responder. As 12 respostas anteriores a essa data não têm a D9; na análise, a D9 é relatada só sobre quem a respondeu.
 
 ### Bloco E — Respostas objetivas e abertas
 
