@@ -23,13 +23,17 @@ class TestAnalisarRequisicoesValidas(unittest.TestCase):
         corpo = r.json()
         self.assertEqual(set(corpo), {"recebido", "mensagem", "estatisticas", "sucesso",
                                       "tokens", "erros", "avisos", "comentarios",
-                                      "contagem", "passos", "lexico", "sintatico"})
+                                      "contagem", "passos", "lexico", "sintatico",
+                                      "semantico"})
         self.assertTrue(corpo["recebido"])
         self.assertTrue(corpo["sucesso"])
         self.assertEqual(corpo["estatisticas"], {"linhas": 2, "caracteres": 15})
+        # Etapa 5: a mensagem acrescenta o resumo semântico (mudança intencional
+        # do contrato, registrada em docs/testes.md); o início é o da Etapa 4.
         self.assertEqual(corpo["mensagem"],
                          "Análises léxica e sintática concluídas sem erros: 10 tokens "
-                         "reconhecidos e AST com 6 nós.")
+                         "reconhecidos e AST com 6 nós. Análise semântica concluída sem "
+                         "erros; tabela de símbolos com 1 variável.")
         self.assertEqual(corpo["erros"], [])
         self.assertEqual(corpo["lexico"]["mensagem"],
                          "Análise léxica concluída sem erros: 10 tokens reconhecidos.")
@@ -295,6 +299,117 @@ class TestAnaliseSintaticaPelaApi(unittest.TestCase):
         corpo = self.post(codigo)
         self.assertTrue(corpo["recebido"])
         self.assertIn("sintatico", corpo)
+
+
+class TestAnaliseSemanticaPelaApi(unittest.TestCase):
+    """Etapa 5: contrato do objeto `semantico` e decisão sobre erros anteriores."""
+
+    def post(self, codigo):
+        r = cliente.post("/api/analisar", json={"codigo": codigo})
+        self.assertEqual(r.status, 200)
+        return r.json()
+
+    def test_codigo_valido_retorna_tokens_ast_e_tabela(self):
+        corpo = self.post("resultado = 10 + 5 * 2\n")
+        self.assertTrue(corpo["lexico"]["sucesso"])
+        self.assertTrue(corpo["tokens"])
+        self.assertEqual(corpo["sintatico"]["ast"]["tipo"], "PROGRAMA")
+        sem = corpo["semantico"]
+        self.assertTrue(sem["executado"])
+        self.assertTrue(sem["sucesso"])
+        self.assertEqual(sem["erros"], [])
+        s = sem["tabelaSimbolos"][0]
+        self.assertEqual({k: s[k] for k in ("nome", "tipo", "escopo", "linha", "coluna", "inicializado")},
+                         {"nome": "resultado", "tipo": "int", "escopo": "global",
+                          "linha": 1, "coluna": 1, "inicializado": True})
+
+    def test_campos_do_objeto_semantico(self):
+        sem = self.post("x = 1\nprint(x)\n")["semantico"]
+        self.assertEqual(set(sem), {"executado", "sucesso", "mensagem", "tabelaSimbolos", "escopos",
+                                    "erros", "avisos", "tipos", "passos", "passos_truncados",
+                                    "regras", "embutidas"})
+
+    def test_erro_semantico_do_enunciado(self):
+        corpo = self.post("x = 10\ntotal_geral = x + 5\nprint(total)\n")
+        self.assertTrue(corpo["sucesso"])            # léxico ok (campo da Etapa 3)
+        self.assertTrue(corpo["sintatico"]["sucesso"])
+        sem = corpo["semantico"]
+        self.assertFalse(sem["sucesso"])
+        erro = sem["erros"][0]
+        self.assertEqual((erro["tipo"], erro["linha"], erro["coluna"], erro["regra"]),
+                         ("ERRO_SEMANTICO", 3, 7, "IDENTIFICADOR_NAO_DEFINIDO"))
+        self.assertTrue(erro["mensagem"].startswith(
+            "Erro semântico na linha 3, coluna 7: o identificador 'total' foi usado"))
+        # Tabela parcial: as variáveis declaradas continuam na tabela.
+        self.assertEqual([s["nome"] for s in sem["tabelaSimbolos"] if s["escopo"] == "global"],
+                         ["x", "total_geral"])
+        self.assertIn("1 erro semântico", corpo["mensagem"])
+
+    def test_erro_sintatico_nao_executa_a_semantica(self):
+        corpo = self.post("total = x +\n")
+        self.assertFalse(corpo["sintatico"]["sucesso"])
+        sem = corpo["semantico"]
+        self.assertFalse(sem["executado"])
+        self.assertEqual((sem["tabelaSimbolos"], sem["erros"]), ([], []))
+        self.assertIn("erro sintático", sem["motivo"])
+        # A mensagem da Etapa 4 continua igual.
+        self.assertEqual(corpo["mensagem"], "Análise léxica concluída sem erros (6 tokens), mas a "
+                                            "análise sintática encontrou 1 erro sintático.")
+
+    def test_erro_lexico_nao_executa_sintatica_nem_semantica(self):
+        corpo = self.post("x = 1 $ y\n")
+        self.assertFalse(corpo["sintatico"]["executado"])
+        self.assertFalse(corpo["semantico"]["executado"])
+        self.assertIn("erros léxicos", corpo["semantico"]["motivo"])
+        self.assertEqual(len(corpo["erros"]), 1)  # erros léxicos continuam apresentados
+
+    def test_avisos_nao_impedem_o_sucesso(self):
+        corpo = self.post("x = 10 / 0\n")
+        self.assertTrue(corpo["semantico"]["sucesso"])
+        self.assertEqual(corpo["semantico"]["avisos"][0]["regra"], "DIVISAO_POR_ZERO")
+        self.assertIn("1 aviso semântico", corpo["mensagem"])
+
+    def test_campos_das_etapas_3_e_4_preservados(self):
+        corpo = self.post("x = 1\n")
+        for campo in ("recebido", "mensagem", "estatisticas", "sucesso", "tokens", "erros", "avisos",
+                      "comentarios", "contagem", "passos"):
+            self.assertIn(campo, corpo)
+        for campo in ("sucesso", "mensagem", "tokens", "erros", "avisos"):
+            self.assertIn(campo, corpo["lexico"])
+        for campo in ("executado", "sucesso", "ast", "derivacao", "erros", "contagem_nos", "passos",
+                      "gramatica"):
+            self.assertIn(campo, corpo["sintatico"])
+
+    def test_requisicao_vazia_continua_400(self):
+        r = cliente.post("/api/analisar", json={"codigo": ""})
+        self.assertEqual(r.status, 400)
+        self.assertEqual(r.json()["erro"]["tipo"], "entrada_vazia")
+
+    def test_falha_na_semantica_vira_erro_500_generico(self):
+        with mock.patch.object(main.semantico, "analisar", side_effect=KeyError("x")), \
+                self.assertLogs("compiladores", level="ERROR"):
+            r = cliente.post("/api/analisar", json={"codigo": "x = 1"})
+        self.assertEqual(r.status, 500)
+        self.assertEqual(r.json()["erro"]["mensagem"], MENSAGEM_ERRO_INTERNO)
+        self.assertNotIn("KeyError", r.texto)
+
+    def test_entrada_grande_no_limite(self):
+        linha = "x = (1 + 2) * 3 - x\n"
+        codigo = "x = 0\n" + linha * ((LIMITE_CARACTERES - 6) // len(linha))
+        self.assertLessEqual(len(codigo), LIMITE_CARACTERES)
+        corpo = self.post(codigo)
+        self.assertTrue(corpo["semantico"]["executado"])
+        self.assertTrue(corpo["semantico"]["sucesso"])
+
+    def test_log_visivel_da_analise(self):
+        with self.assertLogs("compiladores", level="INFO") as logs:
+            self.post("x = 1\nprint(y)\n")
+        self.assertTrue(any("semântico ERRO (1 erros" in linha for linha in logs.output))
+        # O código do estudante nunca vai para o log.
+        self.assertFalse(any("print(y)" in linha for linha in logs.output))
+
+    def test_versao(self):
+        self.assertEqual(cliente.get("/api/health").json()["versao"], "0.5.0")
 
 
 class TestRegressaoEtapa1(unittest.TestCase):

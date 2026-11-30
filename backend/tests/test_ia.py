@@ -224,6 +224,30 @@ class TestContextoDoCompilador(BaseIA):
         self.assertIn('condicional = "if" expressao ":" bloco', erro["producao"])
         self.assertIn("dois_pontos_ausente", self.mensagem_enviada())
 
+    def test_explicar_erro_semantico_usa_a_regra_e_a_tabela(self):
+        codigo = "x = 10\ntotal = x + 5\nprint(totl)\n"
+        r = self.explicar(tipo="erro_semantico", codigo=codigo, referencia=0)
+        self.assertEqual(r.status, 200)
+        contexto = r.json()["contexto_enviado"]
+        d = contexto["diagnostico_semantico"]
+        self.assertEqual((d["regra"], d["linha"], d["coluna"]), ("IDENTIFICADOR_NAO_DEFINIDO", 3, 7))
+        self.assertEqual(d["excecao_python"], "NameError")
+        self.assertIn("global: total (variável) tipo int", contexto["tabela_de_simbolos"])
+        self.assertIn("IDENTIFICADOR: totl", contexto["no_da_ast"])
+        self.assertEqual(r.json()["pergunta"], ia.PERGUNTAS_PADRAO["erro_semantico"])
+
+    def test_explicar_aviso_semantico_vem_depois_dos_erros(self):
+        codigo = "print(y)\nz = 1 / 0\n"
+        r = self.explicar(tipo="erro_semantico", codigo=codigo, referencia=1)
+        self.assertEqual(r.json()["contexto_enviado"]["diagnostico_semantico"]["regra"], "DIVISAO_POR_ZERO")
+
+    def test_explicar_simbolo(self):
+        r = self.explicar(tipo="simbolo", codigo="x = 1\nx = x + 2.5\nprint(x)\n", referencia="x")
+        self.assertEqual(r.status, 200)
+        s = r.json()["contexto_enviado"]["simbolo"]
+        self.assertEqual((s["nome"], s["escopo"], s["tipo"]), ("x", "global", "int | float"))
+        self.assertEqual(len(s["usos"]), 2)
+
     def test_pergunta_livre_com_codigo_leva_a_ast(self):
         r = self.explicar(tipo="pergunta", codigo=self.CODIGO, pergunta="O que é recursão à esquerda?")
         self.assertIn("MULTIPLICACAO", r.json()["contexto_enviado"]["ast"])
@@ -246,6 +270,10 @@ class TestPedidosInvalidos(BaseIA):
             {"tipo": "no", "codigo": "x = 1 +", "referencia": 0},  # sem AST
             {"tipo": "token", "codigo": "x = 1", "referencia": "0"},
             {"tipo": "erro", "codigo": "x = 1", "referencia": 0},  # não há erro
+            {"tipo": "erro_semantico", "codigo": "x = 1", "referencia": 0},  # sem diagnóstico
+            {"tipo": "erro_semantico", "codigo": "x = 1 +", "referencia": 0},  # semântica não executada
+            {"tipo": "simbolo", "codigo": "x = 1", "referencia": "y"},
+            {"tipo": "simbolo", "codigo": "x = 1", "referencia": 0},
             {"tipo": "token", "codigo": "", "referencia": 0},
             {"tipo": "pergunta", "codigo": "", "pergunta": "x" * 501},
         ]

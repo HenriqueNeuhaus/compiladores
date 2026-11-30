@@ -1,20 +1,23 @@
 """API do visualizador educacional de compiladores (subconjunto de Python).
 
-Etapa 4: a API recebe o código-fonte, valida a entrada, executa a análise
-léxica (scanner) e, se não houver erro léxico, a análise sintática (parser),
-devolvendo tokens, AST, erros léxicos e sintáticos e o passo a passo das
-duas fases. Os campos da Etapa 3 continuam no mesmo lugar.
+Etapa 5: a API recebe o código-fonte, valida a entrada, executa a análise
+léxica (scanner), a sintática (parser, se não houver erro léxico) e a
+semântica (se a AST foi construída), devolvendo tokens, AST, tabela de
+símbolos, erros léxicos, sintáticos e semânticos e o passo a passo das três
+fases. Os campos das Etapas 3 e 4 continuam no mesmo lugar.
 
 Endpoints:
 - GET  /api/health   -> verificação de saúde usada pelo Docker Compose;
 - GET  /api/hello    -> mensagem da Etapa 1, mantida por compatibilidade;
 - POST /api/analisar -> recebe {"codigo": "..."} e devolve o resultado das
-                        análises léxica e sintática em JSON;
+                        análises léxica, sintática e semântica em JSON;
 - POST /api/ia/explicar -> explicação didática gerada pelo Ollama (opcional).
 """
 
 import json
 import logging
+import os
+import time
 
 from starlette.applications import Starlette
 from starlette.exceptions import HTTPException
@@ -24,12 +27,22 @@ from starlette.routing import Route
 
 from starlette.concurrency import run_in_threadpool
 
-from . import ia, parser, scanner
+from . import ia, parser, scanner, semantico
 from .validacao import LIMITE_CARACTERES, ErroValidacao, estatisticas, validar_corpo
 
 logger = logging.getLogger("compiladores")
+# Logs visíveis (Etapa 5): uma linha por análise no console do backend
+# (docker compose logs -f backend), com o resultado de cada fase e o tempo.
+# Nunca registra o código do estudante, só contagens. Nível: LOG_NIVEL.
+if not logger.handlers:
+    _saida = logging.StreamHandler()
+    _saida.setFormatter(logging.Formatter("%(asctime)s %(levelname)s [%(name)s] %(message)s"))
+    logger.addHandler(_saida)
+    if logger.level == logging.NOTSET:  # os testes já definem o nível antes
+        logger.setLevel(os.environ.get("LOG_NIVEL", "INFO").upper())
+    logger.propagate = False
 
-VERSAO = "0.4.0"
+VERSAO = "0.5.0"
 
 # Limite do corpo bruto da requisição, em bytes. Um caractere UTF-8 ocupa até
 # 4 bytes; a folga cobre as aspas e o nome do campo no JSON.
@@ -52,14 +65,18 @@ def contar_nos(no: dict | None) -> int:
     return 1 + sum(contar_nos(f) for f in no["filhos"])
 
 
-def mensagem_geral(lexico: scanner.ResultadoLexico, sintatico: dict) -> str:
-    """Resumo das duas fases para a área de resultados."""
+def mensagem_geral(lexico: scanner.ResultadoLexico, sintatico: dict,
+                   semantica: dict | None = None) -> str:
+    """Resumo das três fases para a área de resultados."""
     if not lexico.sucesso:
         return mensagem_lexica(lexico) + " A análise sintática não foi executada."
     total = len(lexico.tokens)
     if sintatico["sucesso"]:
-        return (f"Análises léxica e sintática concluídas sem erros: {total} tokens "
-                f"reconhecidos e AST com {contar_nos(sintatico['ast'])} nós.")
+        texto = (f"Análises léxica e sintática concluídas sem erros: {total} tokens "
+                 f"reconhecidos e AST com {contar_nos(sintatico['ast'])} nós.")
+        if semantica and semantica.get("executado"):
+            texto += " " + semantica["mensagem"]
+        return texto
     erros = len(sintatico["erros"])
     plural = "erro sintático" if erros == 1 else "erros sintáticos"
     return (f"Análise léxica concluída sem erros ({total} tokens), mas a análise "
@@ -104,12 +121,29 @@ async def analisar(request: Request) -> JSONResponse:
     except ErroValidacao as erro:
         return resposta_erro(erro.tipo, erro.mensagem, erro.status)
 
+    inicio = time.perf_counter()
     lexico, sintatico = parser.analisar(codigo)
+    # Etapa 5: só roda com a AST completa (sem erro léxico nem sintático).
+    dados_semanticos = semantico.analisar(lexico.sucesso, sintatico)
     dados_lexicos = lexico.como_dict()
+    logger.info(
+        "analisar: %d linhas | léxico %s (%d tokens, %d erros) | sintático %s | "
+        "semântico %s | %.1f ms",
+        estatisticas(codigo)["linhas"], "ok" if lexico.sucesso else "ERRO", len(lexico.tokens),
+        len(lexico.erros),
+        ("não executado" if not sintatico["executado"] else
+         "ok" if sintatico["sucesso"] else f"ERRO ({len(sintatico['erros'])} erros)"),
+        ("não executado" if not dados_semanticos["executado"] else
+         f"{'ok' if dados_semanticos['sucesso'] else 'ERRO'} ({len(dados_semanticos['erros'])} erros, "
+         f"{len(dados_semanticos['avisos'])} avisos, {len(dados_semanticos['tabelaSimbolos'])} símbolos)"),
+        (time.perf_counter() - inicio) * 1000,
+    )
+    logger.debug("semântico: regras violadas = %s",
+                 [d["regra"] for d in dados_semanticos["erros"] + dados_semanticos["avisos"]])
     return JSONResponse(
         {
             "recebido": True,
-            "mensagem": mensagem_geral(lexico, sintatico),
+            "mensagem": mensagem_geral(lexico, sintatico, dados_semanticos),
             "estatisticas": estatisticas(codigo),
             # Campos da Etapa 3, mantidos no mesmo lugar por compatibilidade.
             **dados_lexicos,
@@ -122,6 +156,8 @@ async def analisar(request: Request) -> JSONResponse:
                 "avisos": dados_lexicos["avisos"],
             },
             "sintatico": sintatico,
+            # Etapa 5: tabela de símbolos, erros e avisos semânticos.
+            "semantico": dados_semanticos,
         }
     )
 

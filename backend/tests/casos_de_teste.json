@@ -1,6 +1,6 @@
 {
-  "versao": "0.4.0",
-  "descricao": "Casos de teste documentados da Etapa 4 (Tarefa 4). Fonte única: executados por backend/tests/test_casos_de_teste.py e convertidos em docs/casos-de-teste.md por scripts/casos_de_teste.py. Status 'previsto_etapa5' = comportamento semântico ainda não implementado; hoje só a parte léxica e sintática é verificada.",
+  "versao": "0.5.0",
+  "descricao": "Casos de teste documentados (Etapas 4 e 5). Fonte única: executados por backend/tests/test_casos_de_teste.py e convertidos em docs/casos-de-teste.md por scripts/casos_de_teste.py. Na Etapa 5 os casos semânticos (antes 'previsto_etapa5') passaram a 'implementado' e ganharam as expectativas semânticas (campos semantico_*).",
   "casos": [
     {
       "id": "CT-01",
@@ -742,7 +742,7 @@
     },
     {
       "id": "CT-34",
-      "categoria": "erro semântico (previsto)",
+      "categoria": "erro semântico",
       "titulo": "Variável usada sem atribuição",
       "entrada": "print(y)\n",
       "analise": [
@@ -750,20 +750,33 @@
         "sintática",
         "semântica"
       ],
-      "resultado_esperado": "Etapa 5: erro semântico 'y' não definida; a tabela de símbolos não contém 'y'. Hoje: aceito pelas análises léxica e sintática.",
+      "resultado_esperado": "Erro semântico IDENTIFICADOR_NAO_DEFINIDO na linha 1, coluna 7 ('y'); NameError em Python; a tabela de símbolos não contém 'y' (só print, no escopo embutido).",
       "esperado": {
         "lexico_sucesso": true,
         "sintatico_executado": true,
-        "sintatico_sucesso": true
+        "sintatico_sucesso": true,
+        "semantico_executado": true,
+        "semantico_sucesso": false,
+        "erros_semanticos": [
+          "IDENTIFICADOR_NAO_DEFINIDO"
+        ],
+        "avisos_semanticos": [],
+        "posicao_semantica": [
+          1,
+          7
+        ],
+        "simbolos": [
+          "print"
+        ]
       },
       "criterios": [
         "C6"
       ],
-      "status": "previsto_etapa5"
+      "status": "implementado"
     },
     {
       "id": "CT-35",
-      "categoria": "erro semântico (previsto)",
+      "categoria": "erro semântico",
       "titulo": "Chamada de função não definida",
       "entrada": "soma(1, 2)\n",
       "analise": [
@@ -771,20 +784,31 @@
         "sintática",
         "semântica"
       ],
-      "resultado_esperado": "Etapa 5: erro semântico 'soma' não é função conhecida (apenas funções embutidas previstas). Hoje: aceito sintaticamente.",
+      "resultado_esperado": "Erro semântico FUNCAO_NAO_DEFINIDA: 'soma' não é função embutida e o subconjunto não tem def; a sugestão lista as funções disponíveis.",
       "esperado": {
         "lexico_sucesso": true,
         "sintatico_executado": true,
-        "sintatico_sucesso": true
+        "sintatico_sucesso": true,
+        "semantico_executado": true,
+        "semantico_sucesso": false,
+        "erros_semanticos": [
+          "FUNCAO_NAO_DEFINIDA"
+        ],
+        "avisos_semanticos": [],
+        "posicao_semantica": [
+          1,
+          1
+        ],
+        "simbolos": []
       },
       "criterios": [
         "C6"
       ],
-      "status": "previsto_etapa5"
+      "status": "implementado"
     },
     {
       "id": "CT-36",
-      "categoria": "erro semântico (previsto)",
+      "categoria": "erro semântico",
       "titulo": "Tipos incompatíveis em operação",
       "entrada": "x = \"a\" - 1\n",
       "analise": [
@@ -792,20 +816,33 @@
         "sintática",
         "semântica"
       ],
-      "resultado_esperado": "Etapa 5: erro semântico, '-' entre texto e número. Hoje: aceito sintaticamente.",
+      "resultado_esperado": "Erro semântico TIPOS_INCOMPATIVEIS: '-' entre str e int (TypeError em Python); 'x' entra na tabela com tipo desconhecido, sem erros em cascata.",
       "esperado": {
         "lexico_sucesso": true,
         "sintatico_executado": true,
-        "sintatico_sucesso": true
+        "sintatico_sucesso": true,
+        "semantico_executado": true,
+        "semantico_sucesso": false,
+        "erros_semanticos": [
+          "TIPOS_INCOMPATIVEIS"
+        ],
+        "avisos_semanticos": [],
+        "posicao_semantica": [
+          1,
+          5
+        ],
+        "simbolos": [
+          "x"
+        ]
       },
       "criterios": [
         "C6"
       ],
-      "status": "previsto_etapa5"
+      "status": "implementado"
     },
     {
       "id": "CT-37",
-      "categoria": "erro semântico (previsto)",
+      "categoria": "erro semântico",
       "titulo": "Variável definida em apenas um ramo",
       "entrada": "if a > 0:\n    b = 1\nprint(b)\n",
       "analise": [
@@ -813,20 +850,36 @@
         "sintática",
         "semântica"
       ],
-      "resultado_esperado": "Etapa 5: 'a' não definida (erro) e 'b' possivelmente não definida (aviso). Hoje: aceito sintaticamente.",
+      "resultado_esperado": "'a' não definida (erro IDENTIFICADOR_NAO_DEFINIDO) e 'b' possivelmente não definida (aviso VARIAVEL_POSSIVELMENTE_NAO_DEFINIDA), porque só recebe valor dentro do if.",
       "esperado": {
         "lexico_sucesso": true,
         "sintatico_executado": true,
-        "sintatico_sucesso": true
+        "sintatico_sucesso": true,
+        "semantico_executado": true,
+        "semantico_sucesso": false,
+        "erros_semanticos": [
+          "IDENTIFICADOR_NAO_DEFINIDO"
+        ],
+        "avisos_semanticos": [
+          "VARIAVEL_POSSIVELMENTE_NAO_DEFINIDA"
+        ],
+        "posicao_semantica": [
+          1,
+          4
+        ],
+        "simbolos": [
+          "print",
+          "b"
+        ]
       },
       "criterios": [
         "C6"
       ],
-      "status": "previsto_etapa5"
+      "status": "implementado"
     },
     {
       "id": "CT-38",
-      "categoria": "erro semântico (previsto)",
+      "categoria": "erro semântico",
       "titulo": "Divisão por zero literal",
       "entrada": "x = 10 / 0\n",
       "analise": [
@@ -834,16 +887,29 @@
         "sintática",
         "semântica"
       ],
-      "resultado_esperado": "Etapa 5: aviso de divisão por zero detectável em tempo de compilação. Hoje: aceito sintaticamente.",
+      "resultado_esperado": "Aviso DIVISAO_POR_ZERO (ZeroDivisionError ao executar); como é aviso, a análise semântica termina com sucesso; 'x' é float.",
       "esperado": {
         "lexico_sucesso": true,
         "sintatico_executado": true,
-        "sintatico_sucesso": true
+        "sintatico_sucesso": true,
+        "semantico_executado": true,
+        "semantico_sucesso": true,
+        "erros_semanticos": [],
+        "avisos_semanticos": [
+          "DIVISAO_POR_ZERO"
+        ],
+        "posicao_semantica": [
+          1,
+          5
+        ],
+        "simbolos": [
+          "x"
+        ]
       },
       "criterios": [
         "C6"
       ],
-      "status": "previsto_etapa5"
+      "status": "implementado"
     },
     {
       "id": "CT-39",
@@ -1064,6 +1130,253 @@
       },
       "criterios": [
         "C5"
+      ],
+      "status": "implementado"
+    },
+    {
+      "id": "CT-46",
+      "categoria": "válido",
+      "titulo": "Programa semanticamente válido (tabela de símbolos)",
+      "entrada": "nota = 7.5\nfaltas = 2\nif nota >= 7:\n    situacao = \"Aprovado\"\nelse:\n    situacao = \"Reprovado\"\nprint(situacao, faltas)\n",
+      "analise": [
+        "léxica",
+        "sintática",
+        "semântica"
+      ],
+      "resultado_esperado": "Sem erros nem avisos semânticos; tabela: print (embutido), nota: float, faltas: int, situacao: str (definida nos dois ramos, escopo global).",
+      "esperado": {
+        "lexico_sucesso": true,
+        "sintatico_executado": true,
+        "sintatico_sucesso": true,
+        "semantico_executado": true,
+        "semantico_sucesso": true,
+        "erros_semanticos": [],
+        "avisos_semanticos": [],
+        "simbolos": [
+          "print",
+          "nota",
+          "faltas",
+          "situacao"
+        ],
+        "tipos_simbolos": {
+          "nota": "float",
+          "faltas": "int",
+          "situacao": "str"
+        }
+      },
+      "criterios": [
+        "C6"
+      ],
+      "status": "implementado"
+    },
+    {
+      "id": "CT-47",
+      "categoria": "erro semântico",
+      "titulo": "Argumento de tipo incompatível e número errado de argumentos",
+      "entrada": "n = len(42)\nm = abs()\n",
+      "analise": [
+        "léxica",
+        "sintática",
+        "semântica"
+      ],
+      "resultado_esperado": "TIPO_DE_ARGUMENTO na linha 1 (len() espera str) e NUMERO_DE_ARGUMENTOS na linha 2 (abs() recebe 1 argumento).",
+      "esperado": {
+        "lexico_sucesso": true,
+        "sintatico_executado": true,
+        "sintatico_sucesso": true,
+        "semantico_executado": true,
+        "semantico_sucesso": false,
+        "erros_semanticos": [
+          "TIPO_DE_ARGUMENTO",
+          "NUMERO_DE_ARGUMENTOS"
+        ],
+        "avisos_semanticos": [],
+        "posicao_semantica": [
+          1,
+          9
+        ]
+      },
+      "criterios": [
+        "C6"
+      ],
+      "status": "implementado"
+    },
+    {
+      "id": "CT-48",
+      "categoria": "erro semântico",
+      "titulo": "Comparação de texto com número (input)",
+      "entrada": "idade = input(\"Idade: \")\nif idade >= 18:\n    print(\"maior\")\n",
+      "analise": [
+        "léxica",
+        "sintática",
+        "semântica"
+      ],
+      "resultado_esperado": "COMPARACAO_INCOMPATIVEL na linha 2: input() devolve str e '>=' não compara str com int; sugere int().",
+      "esperado": {
+        "lexico_sucesso": true,
+        "sintatico_executado": true,
+        "sintatico_sucesso": true,
+        "semantico_executado": true,
+        "semantico_sucesso": false,
+        "erros_semanticos": [
+          "COMPARACAO_INCOMPATIVEL"
+        ],
+        "avisos_semanticos": [],
+        "posicao_semantica": [
+          2,
+          4
+        ]
+      },
+      "criterios": [
+        "C6"
+      ],
+      "status": "implementado"
+    },
+    {
+      "id": "CT-49",
+      "categoria": "erro semântico",
+      "titulo": "Função embutida sombreada por variável",
+      "entrada": "print = \"oi\"\nprint(print)\n",
+      "analise": [
+        "léxica",
+        "sintática",
+        "semântica"
+      ],
+      "resultado_esperado": "Aviso SOMBREAMENTO_DE_FUNCAO_EMBUTIDA na linha 1 e erro NAO_E_FUNCAO na linha 2: a variável global 'print' esconde a função do escopo embutido.",
+      "esperado": {
+        "lexico_sucesso": true,
+        "sintatico_executado": true,
+        "sintatico_sucesso": true,
+        "semantico_executado": true,
+        "semantico_sucesso": false,
+        "erros_semanticos": [
+          "NAO_E_FUNCAO"
+        ],
+        "avisos_semanticos": [
+          "SOMBREAMENTO_DE_FUNCAO_EMBUTIDA"
+        ],
+        "posicao_semantica": [
+          1,
+          1
+        ]
+      },
+      "criterios": [
+        "C6"
+      ],
+      "status": "implementado"
+    },
+    {
+      "id": "CT-50",
+      "categoria": "erro semântico",
+      "titulo": "Laço que nunca termina (contador esquecido)",
+      "entrada": "i = 0\nwhile i < 10:\n    print(i)\n",
+      "analise": [
+        "léxica",
+        "sintática",
+        "semântica"
+      ],
+      "resultado_esperado": "Aviso LACO_POSSIVELMENTE_INFINITO na linha 2: 'i' não recebe valor no corpo do while; sugere 'i = i + 1'.",
+      "esperado": {
+        "lexico_sucesso": true,
+        "sintatico_executado": true,
+        "sintatico_sucesso": true,
+        "semantico_executado": true,
+        "semantico_sucesso": true,
+        "erros_semanticos": [],
+        "avisos_semanticos": [
+          "LACO_POSSIVELMENTE_INFINITO"
+        ],
+        "posicao_semantica": [
+          2,
+          7
+        ]
+      },
+      "criterios": [
+        "C6"
+      ],
+      "status": "implementado"
+    },
+    {
+      "id": "CT-51",
+      "categoria": "erro semântico",
+      "titulo": "Tipos diferentes em cada ramo do if",
+      "entrada": "x = 5\nif x > 0:\n    v = 1\nelse:\n    v = \"um\"\nw = v + 1\n",
+      "analise": [
+        "léxica",
+        "sintática",
+        "semântica"
+      ],
+      "resultado_esperado": "Aviso TIPOS_POSSIVELMENTE_INCOMPATIVEIS na linha 6 (falha em str + int); na tabela, v tem tipo 'int | str'.",
+      "esperado": {
+        "lexico_sucesso": true,
+        "sintatico_executado": true,
+        "sintatico_sucesso": true,
+        "semantico_executado": true,
+        "semantico_sucesso": true,
+        "erros_semanticos": [],
+        "avisos_semanticos": [
+          "TIPOS_POSSIVELMENTE_INCOMPATIVEIS"
+        ],
+        "posicao_semantica": [
+          6,
+          5
+        ],
+        "tipos_simbolos": {
+          "v": "int | str"
+        }
+      },
+      "criterios": [
+        "C6"
+      ],
+      "status": "implementado"
+    },
+    {
+      "id": "CT-52",
+      "categoria": "caso de borda",
+      "titulo": "Erro sintático: análise semântica não executada",
+      "entrada": "total = y +\nprint(total)\n",
+      "analise": [
+        "léxica",
+        "sintática",
+        "semântica"
+      ],
+      "resultado_esperado": "Erro sintático operando_ausente; a análise semântica NÃO é executada (decisão de projeto) e informa o motivo; 'y' não gera erro semântico.",
+      "esperado": {
+        "lexico_sucesso": true,
+        "sintatico_executado": true,
+        "sintatico_sucesso": false,
+        "erros_sintaticos": [
+          "operando_ausente"
+        ],
+        "semantico_executado": false
+      },
+      "criterios": [
+        "C4",
+        "C6"
+      ],
+      "status": "implementado"
+    },
+    {
+      "id": "CT-53",
+      "categoria": "caso de borda",
+      "titulo": "Erro léxico: nem sintática nem semântica executadas",
+      "entrada": "x = 1 $ y\n",
+      "analise": [
+        "léxica",
+        "semântica"
+      ],
+      "resultado_esperado": "Erro léxico caractere_nao_reconhecido; parser e análise semântica não executados, cada um com seu motivo.",
+      "esperado": {
+        "lexico_sucesso": false,
+        "erros_lexicos": [
+          "caractere_nao_reconhecido"
+        ],
+        "sintatico_executado": false,
+        "semantico_executado": false
+      },
+      "criterios": [
+        "C3",
+        "C6"
       ],
       "status": "implementado"
     }

@@ -4,19 +4,19 @@ Os casos ficam em `casos_de_teste.json`, a mesma fonte que gera
 `docs/casos-de-teste.md`. Cada caso informa a categoria, a entrada (ou um
 gerador para entradas grandes), as análises envolvidas e o resultado esperado.
 
-- Casos `implementado`: o resultado das análises léxica e sintática (ou da
-  validação da API) deve ser exatamente o esperado.
-- Casos `previsto_etapa5` (erros semânticos): hoje só se verifica que o
-  programa passa pelas análises léxica e sintática, condição para que a
-  análise semântica da Etapa 5 seja executada. A verificação semântica
-  aparece como teste ignorado (skip) até a Etapa 5.
+- O resultado das análises léxica e sintática (ou da validação da API) deve
+  ser exatamente o esperado.
+- Etapa 5: os casos com campos `semantico_*` também verificam a análise
+  semântica (executada ou não, sucesso, regras violadas em ordem, posição do
+  primeiro diagnóstico, símbolos da tabela e seus tipos). Os antigos casos
+  `previsto_etapa5` (CT-34 a CT-38) passaram a `implementado`.
 """
 
 import json
 import unittest
 from pathlib import Path
 
-from app import parser
+from app import parser, semantico
 from app.main import app
 from tests.cliente_asgi import ClienteASGI
 from tests.test_parser import resumo
@@ -42,12 +42,12 @@ class TestCasosDocumentados(unittest.TestCase):
             self.assertEqual(caso["id"], f"CT-{i:02d}")
             for campo in ("categoria", "titulo", "analise", "resultado_esperado", "esperado", "criterios", "status"):
                 self.assertIn(campo, caso, caso["id"])
-            self.assertIn(caso["status"], ("implementado", "previsto_etapa5"))
+            self.assertEqual(caso["status"], "implementado")
 
     def test_todas_as_categorias_presentes(self):
         categorias = {c["categoria"] for c in CASOS}
         self.assertEqual(categorias, {
-            "válido", "erro léxico", "erro sintático", "erro semântico (previsto)", "caso de borda",
+            "válido", "erro léxico", "erro sintático", "erro semântico", "caso de borda",
         })
 
     def test_casos_lexicos_e_sintaticos(self):
@@ -89,10 +89,29 @@ class TestCasosDocumentados(unittest.TestCase):
                 self.assertEqual(resposta.status, caso["esperado"]["http"])
                 self.assertEqual(resposta.json()["erro"]["tipo"], caso["esperado"]["tipo"])
 
-    @unittest.skip("Análise semântica e tabela de símbolos: Etapa 5 (ainda não implementadas)")
     def test_casos_semanticos(self):
-        """Será preenchido na Etapa 5: verificar os erros e avisos semânticos
-        descritos em `resultado_esperado` dos casos `previsto_etapa5`."""
+        com_semantica = [c for c in CASOS if "semantico_executado" in c["esperado"]]
+        self.assertGreaterEqual(len(com_semantica), 13)
+        for caso in com_semantica:
+            with self.subTest(caso["id"], titulo=caso["titulo"]):
+                esperado = caso["esperado"]
+                lexico, sintatico = parser.analisar(entrada_de(caso))
+                r = semantico.analisar(lexico.sucesso, sintatico)
+                self.assertEqual(r["executado"], esperado["semantico_executado"])
+                if not r["executado"]:
+                    self.assertIn("motivo", r)
+                    self.assertEqual((r["erros"], r["tabelaSimbolos"]), ([], []))
+                    continue
+                self.assertEqual(r["sucesso"], esperado["semantico_sucesso"])
+                self.assertEqual([e["regra"] for e in r["erros"]], esperado["erros_semanticos"])
+                self.assertEqual([a["regra"] for a in r["avisos"]], esperado["avisos_semanticos"])
+                if "posicao_semantica" in esperado:
+                    primeiro = min(r["erros"] + r["avisos"], key=lambda d: (d["linha"], d["coluna"]))
+                    self.assertEqual([primeiro["linha"], primeiro["coluna"]], esperado["posicao_semantica"])
+                if "simbolos" in esperado:
+                    self.assertEqual([s["nome"] for s in r["tabelaSimbolos"]], esperado["simbolos"])
+                for nome, tipo in esperado.get("tipos_simbolos", {}).items():
+                    self.assertEqual(next(s["tipo"] for s in r["tabelaSimbolos"] if s["nome"] == nome), tipo)
 
 
 if __name__ == "__main__":
